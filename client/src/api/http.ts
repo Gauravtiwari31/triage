@@ -1,5 +1,10 @@
 import axios from 'axios';
 
+/** Success envelope for a single resource. */
+export interface ApiData<T> {
+  data: T;
+}
+
 export interface ApiErrorDetail {
   path: string;
   message: string;
