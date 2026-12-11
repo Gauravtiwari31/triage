@@ -1,0 +1,16 @@
+# Manual API calls for the VS Code REST Client extension.
+# Run `npm run dev`, then click "Send Request" above any block.
+
+@base = http://localhost:4000/api/v1
+
+### Health
+GET {{base}}/health
+
+### Unknown API route → JSON 404
+GET {{base}}/nope
+
+### Malformed JSON → 400 INVALID_JSON
+POST {{base}}/health
+Content-Type: application/json
+
+{ "title":
