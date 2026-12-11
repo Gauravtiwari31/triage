@@ -1,4 +1,5 @@
 import path from 'node:path';
+import cookieParser from 'cookie-parser';
 import express, { type Express, type Request, type Response } from 'express';
 import helmet from 'helmet';
 import type { Logger } from 'pino';
@@ -6,9 +7,9 @@ import { pinoHttp } from 'pino-http';
 import { errorHandler } from './middleware/error-handler.js';
 import { apiNotFound } from './middleware/not-found.js';
 import { requestId } from './middleware/request-id.js';
-import { createApiRouter } from './routes.js';
+import { createApiRouter, type ApiRouterOptions } from './routes.js';
 
-export interface AppOptions {
+export interface AppOptions extends ApiRouterOptions {
   logger: Logger;
   /** Set in production: Render's proxy sits in front, so trust one hop for req.ip and req.secure. */
   trustProxy?: boolean;
@@ -19,7 +20,13 @@ export interface AppOptions {
 const HEALTH_PATH = '/api/v1/health';
 
 /** Builds the Express app without listening, so tests can drive it with Supertest. */
-export function createApp({ logger, trustProxy = false, clientDist }: AppOptions): Express {
+export function createApp({
+  logger,
+  auth,
+  authRateLimit,
+  trustProxy = false,
+  clientDist,
+}: AppOptions): Express {
   const app = express();
 
   // The order of these middleware is deliberate; see docs/ARCHITECTURE.md.
@@ -42,8 +49,9 @@ export function createApp({ logger, trustProxy = false, clientDist }: AppOptions
     }),
   );
   app.use(express.json({ limit: '100kb' }));
+  app.use(cookieParser());
 
-  app.use('/api/v1', createApiRouter());
+  app.use('/api/v1', createApiRouter({ auth, authRateLimit }));
   app.use('/api', apiNotFound);
 
   if (clientDist) {

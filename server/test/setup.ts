@@ -6,6 +6,8 @@ import { connectDatabase, disconnectDatabase } from '../src/db/mongoose.js';
 // A database per test file lets files run in parallel against the same mongod.
 beforeAll(async () => {
   await connectDatabase(inject('mongoUri'), { dbName: `test-${randomUUID()}` });
+  // Build every unique index up front, so duplicate-key tests can't race the index build.
+  await Promise.all(mongoose.modelNames().map((name) => mongoose.model(name).init()));
 });
 
 beforeEach(async () => {
