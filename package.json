@@ -1,0 +1,32 @@
+{
+  "name": "triage",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Incident management and a public status page for small engineering teams.",
+  "license": "MIT",
+  "type": "module",
+  "workspaces": [
+    "server",
+    "client"
+  ],
+  "engines": {
+    "node": ">=22.22.0"
+  },
+  "scripts": {
+    "dev": "concurrently -k -n api,web -c blue,magenta \"npm run dev -w server\" \"npm run dev -w client\"",
+    "build": "npm run build -w client && npm run build -w server",
+    "start": "npm run start -w server",
+    "lint": "oxlint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "npm run typecheck -w server && npm run typecheck -w client",
+    "test": "npm run test -w server && npm run test -w client",
+    "test:coverage": "npm run test:coverage -w server && npm run test -w client"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0",
+    "oxlint": "^1.97.0",
+    "prettier": "^3.10.2",
+    "typescript": "~7.0.2"
+  }
+}
