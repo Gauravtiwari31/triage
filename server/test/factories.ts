@@ -1,6 +1,11 @@
 import { hash } from 'bcryptjs';
 import type { Express } from 'express';
+import type { Types } from 'mongoose';
 import request from 'supertest';
+import { nextSequence } from '../src/db/counter.model.js';
+import { toSlug } from '../src/lib/slug.js';
+import { IncidentModel, type Incident } from '../src/modules/incidents/incident.model.js';
+import { ServiceModel, type ServiceTier } from '../src/modules/services/service.model.js';
 import { UserModel, type Role } from '../src/modules/users/user.model.js';
 import { TEST_AUTH } from './helpers.js';
 
@@ -40,6 +45,56 @@ export async function loginAs(app: Express, role: Role = 'responder') {
     .send({ email: user.email, password: DEFAULT_PASSWORD })
     .expect(200);
   return { agent, user };
+}
+
+interface MakeServiceOptions {
+  name?: string;
+  tier?: ServiceTier;
+  isArchived?: boolean;
+  createdBy?: Types.ObjectId;
+}
+
+/** Inserts a service straight into the DB. */
+export async function makeService({
+  name,
+  tier = 'standard',
+  isArchived = false,
+  createdBy,
+}: MakeServiceOptions = {}) {
+  sequence += 1;
+  const serviceName = name ?? `Service ${sequence}`;
+  return ServiceModel.create({
+    name: serviceName,
+    slug: toSlug(serviceName),
+    tier,
+    isArchived,
+    createdBy: createdBy ?? (await makeUser({ role: 'admin' }))._id,
+  });
+}
+
+/** Inserts an incident straight into the DB, numbered by the real counter. Override any field. */
+export async function makeIncident(overrides: Partial<Incident> = {}) {
+  const createdBy = overrides.createdBy ?? (await makeUser())._id;
+  const startedAt = overrides.startedAt ?? new Date();
+  return IncidentModel.create({
+    number: await nextSequence('incident'),
+    title: 'Something is broken',
+    severity: 'SEV3',
+    status: 'investigating',
+    services: overrides.services ?? [(await makeService())._id],
+    createdBy,
+    startedAt,
+    timeline: [
+      {
+        type: 'declared',
+        visibility: 'internal',
+        author: createdBy,
+        authorName: 'Test User',
+        at: startedAt,
+      },
+    ],
+    ...overrides,
+  });
 }
 
 /** The session cookie from a response's Set-Cookie headers, if any. */
