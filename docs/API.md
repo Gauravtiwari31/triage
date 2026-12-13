@@ -162,8 +162,9 @@ status page shows one row per service.
 }
 ```
 
-`slug` comes from the name: lower case, with every run of other characters turned into one `-`.
-Names are unique by slug, so "Payments API" and "payments api!" clash.
+`slug` comes from the name, in lower case. Letters and digits of any script are kept, with their
+accents and vowel signs; invisible characters are dropped; every other run of characters becomes
+one `-`. Names are unique by slug, so "Payments API" and "payments api!" clash.
 
 ### GET /services — Live
 

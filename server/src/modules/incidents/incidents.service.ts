@@ -168,7 +168,9 @@ export async function createIncident(
     status: 'investigating',
     services: input.services,
     createdBy: author.id,
-    startedAt: input.startedAt ?? now,
+    // Validation allows a minute of clock skew; storing it as now keeps startedAt from ever
+    // being after the declaration (and keeps MTTA from going negative).
+    startedAt: input.startedAt && input.startedAt < now ? input.startedAt : now,
     timeline: [
       {
         type: 'declared',

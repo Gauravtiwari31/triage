@@ -97,6 +97,20 @@ describe('services', () => {
       expect(await ServiceModel.countDocuments()).toBe(0);
     });
 
+    it('refuses fields the client may not set, even in an otherwise valid body', async () => {
+      const { agent } = await loginAs(app, 'admin');
+
+      const res = await agent
+        .post(SERVICES)
+        .send({ name: 'Search API', tier: 'high', isArchived: true });
+
+      expect(res.status).toBe(400);
+      expect(res.body.error.details).toEqual([
+        { path: '', message: 'Unrecognized key: "isArchived"' },
+      ]);
+      expect(await ServiceModel.countDocuments()).toBe(0);
+    });
+
     it('rejects a name with no letters or digits, since it would have no slug', async () => {
       const { agent } = await loginAs(app, 'admin');
 
@@ -106,6 +120,18 @@ describe('services', () => {
       expect(res.body.error.details).toEqual([
         { path: 'name', message: 'Use at least one letter or number' },
       ]);
+    });
+
+    it('keeps names in scripts with vowel signs apart', async () => {
+      const { agent } = await loginAs(app, 'admin');
+
+      // Devanagari vowel signs are combining marks; the slug used to drop them, so these
+      // two different names clashed with a false 409.
+      const first = await agent.post(SERVICES).send({ name: 'भुगतान सेवा', tier: 'high' });
+      const second = await agent.post(SERVICES).send({ name: 'भिगतान सेवा', tier: 'high' });
+
+      expect([first.status, second.status]).toEqual([201, 201]);
+      expect(first.body.data.slug).toBe('भुगतान-सेवा');
     });
   });
 
@@ -149,6 +175,17 @@ describe('services', () => {
       ]);
       expect(byRegex.status).toBe(200);
       expect(byRegex.body.data).toEqual([]);
+    });
+
+    it('searches for a NUL character without failing (BUG-03)', async () => {
+      await makeService({ name: 'Payments API' });
+      const { agent } = await loginAs(app, 'responder');
+
+      // MongoDB refuses a regex whose source holds a raw NUL byte; that used to surface as a 500.
+      const res = await agent.get(SERVICES).query({ q: 'pay\0' });
+
+      expect(res.status).toBe(200);
+      expect(res.body.data).toEqual([]);
     });
 
     it('rejects unknown or malformed query parameters', async () => {

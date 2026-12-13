@@ -11,8 +11,18 @@ describe('toSlug', () => {
     ['Ｐａｙｍｅｎｔｓ', 'payments'],
     ['Café Orders', 'café-orders'],
     ['--- ...', ''],
+    // Vowel signs are combining marks and belong to the word.
+    ['भुगतान सेवा', 'भुगतान-सेवा'],
+    ['தமிழ் API', 'தமிழ்-api'],
+    // Invisible characters are dropped, so they can't make a look-alike name.
+    ['Payments API\u{FE0F}', 'payments-api'],
+    ['Pay\u{00AD}ments\u{200B} API', 'payments-api'],
   ])('%j → %j', (name, slug) => {
     expect(toSlug(name)).toBe(slug);
+  });
+
+  it('keeps different names in scripts with vowel signs apart', () => {
+    expect(toSlug('सेवा')).not.toBe(toSlug('सावा'));
   });
 });
 
@@ -29,5 +39,12 @@ describe('escapeRegex', () => {
   it('turns ".*" into a literal search', () => {
     expect(new RegExp(escapeRegex('.*')).test('anything')).toBe(false);
     expect(new RegExp(escapeRegex('.*')).test('glob .* here')).toBe(true);
+  });
+
+  it('writes NUL as an escape, since MongoDB refuses a raw NUL in a pattern', () => {
+    const escaped = escapeRegex('a\0b');
+
+    expect(escaped).not.toContain('\0');
+    expect(new RegExp(escaped).test('xa\0bx')).toBe(true);
   });
 });

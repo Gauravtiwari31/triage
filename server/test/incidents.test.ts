@@ -1,3 +1,4 @@
+import { Types } from 'mongoose';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { IncidentModel } from '../src/modules/incidents/incident.model.js';
@@ -138,6 +139,23 @@ describe('incidents', () => {
       expect(await IncidentModel.countDocuments()).toBe(2);
     });
 
+    it('stores a start time inside the clock-skew allowance as now, never in the future', async () => {
+      const { agent } = await loginAs(app);
+      const service = await makeService();
+
+      const res = await agent.post(INCIDENTS).send({
+        title: 'Checkout API returning 502s',
+        severity: 'SEV2',
+        services: [service.id],
+        startedAt: new Date(Date.now() + 30 * 1000).toISOString(),
+      });
+
+      expect(res.status).toBe(201);
+      const stored = await IncidentModel.findById(res.body.data.id).orFail();
+      // The browser clock ran ahead; the incident can't start after it was declared.
+      expect(stored.startedAt).toEqual(stored.timeline[0]?.at);
+    });
+
     it('rejects a missing, repeated or too long list of services', async () => {
       const { agent } = await loginAs(app);
       const service = await makeService();
@@ -148,13 +166,35 @@ describe('incidents', () => {
 
       const none = await declare([]);
       const repeated = await declare([service.id, service.id.toUpperCase()]);
-      const tooMany = await declare(Array.from({ length: 11 }, () => service.id));
+      // Distinct ids, so only the cap of 10 can reject this.
+      const tooMany = await declare(
+        Array.from({ length: 11 }, () => new Types.ObjectId().toHexString()),
+      );
       const notIds = await declare(['payments']);
 
       for (const res of [none, repeated, tooMany, notIds]) {
         expect(res.status).toBe(400);
         expect(res.body.error.code).toBe('VALIDATION_ERROR');
       }
+      expect(tooMany.body.error.details).toEqual([
+        { path: 'services', message: 'Choose at most 10 services' },
+      ]);
+      expect(await IncidentModel.countDocuments()).toBe(0);
+    });
+
+    it('refuses fields the client may not set, even in an otherwise valid body', async () => {
+      const { agent } = await loginAs(app);
+      const service = await makeService();
+
+      const res = await agent.post(INCIDENTS).send({
+        title: 'Checkout API returning 502s',
+        severity: 'SEV2',
+        services: [service.id],
+        status: 'resolved',
+      });
+
+      expect(res.status).toBe(400);
+      expect(res.body.error.details).toEqual([{ path: '', message: 'Unrecognized key: "status"' }]);
       expect(await IncidentModel.countDocuments()).toBe(0);
     });
 
