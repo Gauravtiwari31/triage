@@ -21,12 +21,12 @@ Spec: docs/REQUIREMENTS.md. API contract: docs/API.md. Decisions: docs/DECISIONS
 
 ## Architecture rules
 
-- server/src/modules/<feature>/: *.routes.ts → *.controller.ts (HTTP only) → *.service.ts (rules + DB) → *.model.ts.
-- Controllers never import models. Services never touch req/res. Pure logic lives in *.lifecycle.ts with unit tests.
-- All input validated by Zod schemas in *.schemas.ts via validate(). Throw AppError subclasses from lib/errors.ts.
-- Responses: { data } or { data, meta }. Errors only via the central error handler.
+- `server/src/modules/<feature>/`: `*.routes.ts` → `*.controller.ts` (HTTP only) → `*.service.ts` (rules + DB) → `*.model.ts`.
+- Controllers never import models. Services never touch req/res. Pure logic lives in `*.lifecycle.ts` with unit tests.
+- All input validated by Zod schemas in `*.schemas.ts` via `validate()`. Throw AppError subclasses from `lib/errors.ts`.
+- Responses: `{ data }` or `{ data, meta }`. Errors only via the central error handler.
 - Incident writes that change state go through the version compare-and-set helper.
-- client: API calls only in src/api/_; components use hooks from features/_/hooks; server state = TanStack Query;
+- client: API calls only in `src/api/*`; components use hooks from `features/*/hooks`; server state = TanStack Query;
   filters live in the URL.
 
 ## Conventions

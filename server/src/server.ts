@@ -2,9 +2,11 @@ import path from 'node:path';
 import { createApp } from './app.js';
 import { loadEnv } from './config/env.js';
 import { connectDatabase, disconnectDatabase } from './db/mongoose.js';
+import { durationToSeconds } from './lib/duration.js';
 import { createLogger } from './lib/logger.js';
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
+const AUTH_RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
 // Same relative path from src/ (tsx in dev) and dist/ (node in production).
 const CLIENT_DIST = path.resolve(import.meta.dirname, '../../client/dist');
 
@@ -27,6 +29,13 @@ async function main(): Promise<void> {
 
   const app = createApp({
     logger,
+    auth: {
+      jwtSecret: env.JWT_SECRET,
+      sessionTtlSeconds: durationToSeconds(env.JWT_TTL),
+      bcryptRounds: env.BCRYPT_ROUNDS,
+      secureCookies: isProduction,
+    },
+    authRateLimit: { windowMs: AUTH_RATE_LIMIT_WINDOW_MS, limit: env.AUTH_RATE_LIMIT_MAX },
     trustProxy: isProduction,
     ...(isProduction && { clientDist: CLIENT_DIST }),
   });

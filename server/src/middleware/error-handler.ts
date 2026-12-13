@@ -2,6 +2,7 @@ import type { ErrorRequestHandler } from 'express';
 import mongoose from 'mongoose';
 import { ZodError } from 'zod';
 import { AppError, type ErrorDetail } from '../lib/errors.js';
+import { isDuplicateKeyError } from '../lib/mongo-errors.js';
 
 interface ErrorResponse {
   status: number;
@@ -109,10 +110,6 @@ export const errorHandler: ErrorRequestHandler = (err: unknown, _req, res, next)
 
 function isBodyParserError(err: unknown, type: string): boolean {
   return typeof err === 'object' && err !== null && 'type' in err && err.type === type;
-}
-
-function isDuplicateKeyError(err: unknown): err is { keyValue?: Record<string, unknown> } {
-  return typeof err === 'object' && err !== null && 'code' in err && err.code === 11000;
 }
 
 /** An http-errors style error (what body-parser and serve-static throw) with a 4xx status. */

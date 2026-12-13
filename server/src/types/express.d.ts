@@ -1,3 +1,5 @@
+import type { UserDto } from '../modules/users/users.service.js';
+
 // Typed res.locals for this app. Express merges this interface into every Response.
 declare global {
   namespace Express {
@@ -6,6 +8,8 @@ declare global {
       requestId: string;
       /** Set by validate(); read it through inputOf() for a typed view. */
       input?: unknown;
+      /** Set by requireAuth; read it through currentUser(). */
+      user?: UserDto;
     }
   }
 }

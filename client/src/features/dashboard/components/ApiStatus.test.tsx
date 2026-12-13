@@ -1,15 +1,15 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { getHealth } from '../../api/health';
-import { ApiError } from '../../api/http';
-import { renderWithProviders } from '../../test/render';
-import { HomePage } from './HomePage';
+import { getHealth } from '../../../api/health';
+import { ApiError } from '../../../api/http';
+import { renderWithProviders } from '../../../test/render';
+import { ApiStatus } from './ApiStatus';
 
-vi.mock('../../api/health', () => ({ getHealth: vi.fn<typeof getHealth>() }));
+vi.mock('../../../api/health', () => ({ getHealth: vi.fn<typeof getHealth>() }));
 const mockedGetHealth = vi.mocked(getHealth);
 
-describe('HomePage', () => {
+describe('ApiStatus', () => {
   beforeEach(() => {
     mockedGetHealth.mockReset();
   });
@@ -17,7 +17,7 @@ describe('HomePage', () => {
   it('shows the API as online when the health check passes', async () => {
     mockedGetHealth.mockResolvedValue({ status: 'ok', db: 'up' });
 
-    renderWithProviders(<HomePage />);
+    renderWithProviders(<ApiStatus />);
 
     expect(await screen.findByText('API online · database up')).toBeInTheDocument();
   });
@@ -29,7 +29,7 @@ describe('HomePage', () => {
       )
       .mockResolvedValueOnce({ status: 'ok', db: 'up' });
 
-    renderWithProviders(<HomePage />);
+    renderWithProviders(<ApiStatus />);
 
     expect(await screen.findByText('API unreachable')).toBeInTheDocument();
     expect(screen.getByText('Database unavailable')).toBeInTheDocument();
