@@ -97,11 +97,11 @@ anything else is replaced with a fresh UUID.
 | GET    | `/incidents`                 | signed in | Planned |
 | POST   | `/incidents`                 | signed in | Live    |
 | GET    | `/incidents/:id`             | signed in | Live    |
-| PATCH  | `/incidents/:id`             | signed in | Planned |
-| DELETE | `/incidents/:id`             | admin     | Planned |
-| POST   | `/incidents/:id/acknowledge` | signed in | Planned |
-| POST   | `/incidents/:id/transitions` | signed in | Planned |
-| POST   | `/incidents/:id/notes`       | signed in | Planned |
+| PATCH  | `/incidents/:id`             | signed in | Live    |
+| DELETE | `/incidents/:id`             | admin     | Live    |
+| POST   | `/incidents/:id/acknowledge` | signed in | Live    |
+| POST   | `/incidents/:id/transitions` | signed in | Live    |
+| POST   | `/incidents/:id/notes`       | signed in | Live    |
 | GET    | `/metrics/summary`           | signed in | Planned |
 | GET    | `/public/status`             | anyone    | Planned |
 | GET    | `/health`                    | anyone    | Live    |
@@ -330,19 +330,21 @@ The incident list, with filters, search, sorting and pages. Query (all optional)
 - `400 VALIDATION_ERROR` for an unknown parameter, an unknown status or severity, a bad `service`
   id, or `page`/`limit` out of range.
 
-### PATCH /incidents/:id — Planned
+### PATCH /incidents/:id — Live
 
 Edits an incident. Body: `expectedVersion` plus any of `title`, `description`, `severity`.
 
-- `200` with the updated incident. A severity change adds a `severity_change` entry.
+- `200` with the updated incident. A severity change adds a `severity_change` entry. An edit that
+  changes nothing writes nothing, so `version` stays the same.
+- `400 VALIDATION_ERROR` when there is nothing to change or a field is invalid.
 - `409 INVALID_STATE` when changing the severity of a resolved incident.
 - `409 VERSION_CONFLICT` when `expectedVersion` is stale (see below).
 
-### DELETE /incidents/:id — Planned (admin)
+### DELETE /incidents/:id — Live (admin)
 
-`204`, or `403`, `404`.
+`204`, or `403`, `404`. The incident and its timeline are gone for good, and its number is not reused.
 
-### POST /incidents/:id/acknowledge — Planned
+### POST /incidents/:id/acknowledge — Live
 
 "I'm on it." No body.
 
@@ -351,7 +353,7 @@ Edits an incident. Body: `expectedVersion` plus any of `title`, `description`, `
 - A repeat changes nothing and still returns `200` (idempotent), so a double click is harmless.
 - `409 INVALID_STATE` on a resolved incident.
 
-### POST /incidents/:id/transitions — Planned
+### POST /incidents/:id/transitions — Live
 
 Moves the incident to another status. Body: `expectedVersion`, `to`, and `message` (3–2000
 characters). The message is public: it appears on the status page.
@@ -365,19 +367,21 @@ characters). The message is public: it appears on the status page.
 - `409 INVALID_TRANSITION` for a move the table doesn't allow, including to the same status.
 - `409 VERSION_CONFLICT` when `expectedVersion` is stale.
 
-### POST /incidents/:id/notes — Planned
+### POST /incidents/:id/notes — Live
 
 Adds an internal note. Body: `message` (1–2000 characters after trimming). Notes only append, so
 no `expectedVersion` is needed.
 
-- `201` with the new timeline entry.
+- `201` with the new timeline entry. Like every write it raises the incident's `version`, so reload
+  the incident before the next edit or transition.
 - `400 VALIDATION_ERROR` for an empty note.
 
 ### Concurrent edits: `expectedVersion`
 
 Two responders can work the same incident at once. Every state-changing write (edit, transition)
 sends the `version` it last saw as `expectedVersion`. The server applies the write only if the
-incident is still at that version, in one atomic database update. If someone else got there first:
+incident is still at that version, in one atomic database update. The version is checked before the
+lifecycle rules, so a stale page always gets this answer, never a confusing `INVALID_TRANSITION`:
 
 ```json
 {
