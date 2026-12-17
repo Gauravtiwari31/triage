@@ -4,6 +4,7 @@ import type { ReactElement } from 'react';
 import { createMemoryRouter, MemoryRouter, type RouteObject } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { createQueryClient } from '../app/query-client';
+import { ToastProvider } from '../components/ui/ToastProvider';
 
 /** The app's real QueryClient (with its 401 handling), minus retries so failures show at once. */
 export function createTestQueryClient(): QueryClient {
@@ -21,7 +22,9 @@ export function renderWithProviders(ui: ReactElement, { route = '/', ...options 
   const queryClient = createTestQueryClient();
   const result = render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={[route]}>{ui}</MemoryRouter>
+      <ToastProvider>
+        <MemoryRouter initialEntries={[route]}>{ui}</MemoryRouter>
+      </ToastProvider>
     </QueryClientProvider>,
     options,
   );
@@ -34,7 +37,9 @@ export function renderRoutes(routes: RouteObject[], initialEntry: string) {
   const router = createMemoryRouter(routes, { initialEntries: [initialEntry] });
   const result = render(
     <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
+      <ToastProvider>
+        <RouterProvider router={router} />
+      </ToastProvider>
     </QueryClientProvider>,
   );
   return { ...result, queryClient, router };

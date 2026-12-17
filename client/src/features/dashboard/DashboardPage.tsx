@@ -1,7 +1,9 @@
 import { useCurrentUser } from '../auth/current-user';
+import { usePageTitle } from '../../lib/usePageTitle';
 import { ApiStatus } from './components/ApiStatus';
 
 export function DashboardPage() {
+  usePageTitle('Dashboard');
   const user = useCurrentUser();
 
   return (
