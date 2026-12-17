@@ -1,20 +1,14 @@
 import { parseArgs } from 'node:util';
 import { z } from 'zod';
 import { connectDatabase, disconnectDatabase } from '../src/db/mongoose.js';
-import {
-  clearDatabase,
-  DEMO_DEV_PASSWORDS,
-  DEMO_USERS,
-  isDatabaseEmpty,
-  seedDemoData,
-} from './demo-seed.js';
+import { clearDatabase, DEMO_USERS, isDatabaseEmpty, seedDemoData } from './demo-seed.js';
+import { choosePasswords, SeedRefused, seedTarget } from './seed-guard.js';
 
 // npm run seed -- [--reset] [--allow-prod]
 //   --reset       wipe users, services, incidents and counters first (a non-empty database is refused)
-//   --allow-prod  seed a real deployment. Required when NODE_ENV=production. The demo passwords
-//                 then must come from SEED_ADMIN_PASSWORD and SEED_RESPONDER_PASSWORD.
-
-const PLACEHOLDER_PASSWORD = 'change-me';
+//   --allow-prod  seed a real deployment. Required for any database that isn't on this machine, and
+//                 when NODE_ENV=production. The demo passwords then must come from
+//                 SEED_ADMIN_PASSWORD and SEED_RESPONDER_PASSWORD.
 
 const passwordSchema = z.string().min(8, { error: 'must be at least 8 characters' }).optional();
 
@@ -27,36 +21,6 @@ const seedEnvSchema = z.object({
   SEED_ADMIN_PASSWORD: passwordSchema,
   SEED_RESPONDER_PASSWORD: passwordSchema,
 });
-
-class SeedRefused extends Error {}
-
-/** Decides the two passwords, or explains why the seed must not run. */
-function choosePasswords(
-  env: z.infer<typeof seedEnvSchema>,
-  allowProd: boolean,
-): { admin: string; responder: string } {
-  if (env.NODE_ENV === 'production' && !allowProd) {
-    throw new SeedRefused('NODE_ENV is production. Pass --allow-prod if you really mean it.');
-  }
-  if (!allowProd) {
-    return {
-      admin: env.SEED_ADMIN_PASSWORD ?? DEMO_DEV_PASSWORDS.admin,
-      responder: env.SEED_RESPONDER_PASSWORD ?? DEMO_DEV_PASSWORDS.responder,
-    };
-  }
-
-  // A real deployment never gets the passwords published for local demos.
-  const admin = env.SEED_ADMIN_PASSWORD;
-  const responder = env.SEED_RESPONDER_PASSWORD;
-  if (!admin || !responder) {
-    throw new SeedRefused('--allow-prod needs SEED_ADMIN_PASSWORD and SEED_RESPONDER_PASSWORD.');
-  }
-  const unsafe = new Set<string>([PLACEHOLDER_PASSWORD, ...Object.values(DEMO_DEV_PASSWORDS)]);
-  if (unsafe.has(admin) || unsafe.has(responder)) {
-    throw new SeedRefused('use your own passwords, not the placeholder or the local demo ones.');
-  }
-  return { admin, responder };
-}
 
 async function main(): Promise<void> {
   const { values: flags } = parseArgs({
@@ -73,16 +37,23 @@ async function main(): Promise<void> {
     );
   }
   const env = parsed.data;
-  const passwords = choosePasswords(env, flags['allow-prod']);
+  const target = seedTarget(env.MONGODB_URI);
+  const passwords = choosePasswords({
+    target,
+    nodeEnv: env.NODE_ENV,
+    allowProd: flags['allow-prod'],
+    adminPassword: env.SEED_ADMIN_PASSWORD,
+    responderPassword: env.SEED_RESPONDER_PASSWORD,
+  });
 
   await connectDatabase(env.MONGODB_URI);
   try {
     if (!(await isDatabaseEmpty())) {
       if (!flags.reset) {
-        throw new SeedRefused('the database already has data. Pass --reset to wipe it first.');
+        throw new SeedRefused(`${target.label} already has data. Pass --reset to wipe it first.`);
       }
       await clearDatabase();
-      console.log('Wiped users, services, incidents and counters.');
+      console.log(`Wiped users, services, incidents and counters in ${target.label}.`);
     }
 
     const summary = await seedDemoData({
@@ -92,7 +63,7 @@ async function main(): Promise<void> {
       now: new Date(),
     });
     console.log(
-      `Seeded ${summary.users} users, ${summary.services} services and ${summary.incidents} incidents (${summary.openIncidents} open).`,
+      `Seeded ${summary.users} users, ${summary.services} services and ${summary.incidents} incidents (${summary.openIncidents} open) in ${target.label}.`,
     );
     const source = (fromEnv: string | undefined, variable: string) =>
       fromEnv ? `password from ${variable}` : 'demo password from the README';
