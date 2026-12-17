@@ -80,6 +80,32 @@ describe('incident lifecycle', () => {
       });
     });
 
+    it('leaves acknowledgedAt alone on a move that is not a resolve', () => {
+      const change = planTransition(
+        { status: 'investigating', acknowledgedAt: null },
+        'identified',
+        'Found it.',
+        ACTOR,
+        NOW,
+      );
+
+      expect(change.set).toEqual({ status: 'identified' });
+    });
+
+    it('treats going back to investigating from an open status as a plain move, not a reopen', () => {
+      const change = planTransition(
+        { status: 'monitoring', acknowledgedAt: EARLIER },
+        'investigating',
+        'The fix did not hold.',
+        ACTOR,
+        NOW,
+      );
+
+      expect(change.isReopen).toBe(false);
+      expect(change.set).toEqual({ status: 'investigating' });
+      expect(change.entry.type).toBe('status_change');
+    });
+
     it('sets resolvedAt on resolve and keeps an earlier acknowledgedAt', () => {
       const change = planTransition(
         { status: 'monitoring', acknowledgedAt: EARLIER },
@@ -90,6 +116,11 @@ describe('incident lifecycle', () => {
       );
 
       expect(change.set).toEqual({ status: 'resolved', resolvedAt: NOW });
+      expect(change.entry).toMatchObject({
+        type: 'status_change',
+        message: 'Error rates are back to normal.',
+        visibility: 'public',
+      });
     });
 
     it('also sets acknowledgedAt when resolving an incident nobody acknowledged', () => {
@@ -119,6 +150,7 @@ describe('incident lifecycle', () => {
         type: 'reopened',
         from: 'resolved',
         to: 'investigating',
+        message: 'The errors are back.',
         visibility: 'public',
       });
     });
@@ -219,14 +251,44 @@ describe('incident lifecycle', () => {
     it('records a severity change as an internal entry with from and to', () => {
       const change = planEdit(OPEN, { severity: 'SEV1' }, ACTOR, NOW);
 
-      expect(change?.set).toEqual({ severity: 'SEV1' });
-      expect(change?.entry).toMatchObject({
-        type: 'severity_change',
-        from: 'SEV2',
-        to: 'SEV1',
-        visibility: 'internal',
-        author: ACTOR.id,
+      expect(change).toEqual({
+        set: { severity: 'SEV1' },
+        entry: {
+          type: 'severity_change',
+          from: 'SEV2',
+          to: 'SEV1',
+          visibility: 'internal',
+          author: ACTOR.id,
+          authorName: 'Asha Rao',
+          at: NOW,
+        },
       });
+    });
+
+    it('applies text changes sent together with a severity change', () => {
+      const change = planEdit(
+        OPEN,
+        { severity: 'SEV1', title: 'Checkout is down', description: 'All regions.' },
+        ACTOR,
+        NOW,
+      );
+
+      expect(change?.set).toEqual({
+        severity: 'SEV1',
+        title: 'Checkout is down',
+        description: 'All regions.',
+      });
+    });
+
+    it('can clear the description', () => {
+      const change = planEdit(
+        { ...OPEN, description: 'Old text' },
+        { description: '' },
+        ACTOR,
+        NOW,
+      );
+
+      expect(change).toEqual({ set: { description: '' }, entry: null });
     });
 
     it('returns null when nothing would change', () => {
@@ -245,6 +307,10 @@ describe('incident lifecycle', () => {
         set: { description: 'Root cause: a bad config.' },
         entry: null,
       });
+      // A form that sends every field back with the severity untouched is not a severity change.
+      expect(
+        planEdit(resolved, { severity: 'SEV2', title: 'Checkout 502s' }, ACTOR, NOW)?.set,
+      ).toEqual({ title: 'Checkout 502s' });
     });
   });
 

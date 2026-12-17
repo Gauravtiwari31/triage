@@ -121,10 +121,11 @@ describe('incidents', () => {
           startedAt: startedAt.toISOString(),
         });
 
-      const future = await declare(new Date(Date.now() + 5 * 60 * 1000));
-      const tooOld = await declare(new Date(Date.now() - 31 * DAY_MS));
+      // Close to both limits (1 minute ahead, 30 days back), so a looser limit would fail here.
+      const future = await declare(new Date(Date.now() + 90 * 1000));
+      const tooOld = await declare(new Date(Date.now() - 30 * DAY_MS - 60 * 1000));
       const withinSkew = await declare(new Date(Date.now() + 30 * 1000));
-      const oldButAllowed = await declare(new Date(Date.now() - 29 * DAY_MS));
+      const oldButAllowed = await declare(new Date(Date.now() - 30 * DAY_MS + 60 * 1000));
 
       expect(future.status).toBe(400);
       expect(future.body.error.details).toEqual([
@@ -142,18 +143,20 @@ describe('incidents', () => {
     it('stores a start time inside the clock-skew allowance as now, never in the future', async () => {
       const { agent } = await loginAs(app);
       const service = await makeService();
+      const aheadOfServer = new Date(Date.now() + 30 * 1000);
 
       const res = await agent.post(INCIDENTS).send({
         title: 'Checkout API returning 502s',
         severity: 'SEV2',
         services: [service.id],
-        startedAt: new Date(Date.now() + 30 * 1000).toISOString(),
+        startedAt: aheadOfServer.toISOString(),
       });
 
       expect(res.status).toBe(201);
       const stored = await IncidentModel.findById(res.body.data.id).orFail();
       // The browser clock ran ahead; the incident can't start after it was declared.
       expect(stored.startedAt).toEqual(stored.timeline[0]?.at);
+      expect(stored.startedAt.getTime()).toBeLessThan(aheadOfServer.getTime());
     });
 
     it('rejects a missing, repeated or too long list of services', async () => {

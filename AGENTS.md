@@ -16,7 +16,8 @@ Spec: docs/REQUIREMENTS.md. API contract: docs/API.md. Decisions: docs/DECISIONS
   `sanitizeFilter` is on: a filter value with `$` keys is wrapped in `$eq`, so `{ status: { $in: list } }`
   throws a CastError (the API answers 400 INVALID_ID). Wrap operators you mean:
   `{ status: mongoose.trusted({ $in: list }) }`. `$or`/`$and` themselves are fine, but operators inside them
-  still need `trusted()`. A RegExp value (escape user text with `escapeRegex`) needs no wrapping.
+  still need `trusted()`. For "contains this text" searches use `containsText(q)` from `lib/regex.ts`;
+  never build a RegExp from user text (a line separator in it makes MongoDB fail with a 500).
 - React Router 8: import from `react-router`; `RouterProvider` from `react-router/dom`. Never `react-router-dom`.
 - Zod 4: `z.email()`, `{ error: '...' }`, strict objects at the HTTP boundary.
 - Tailwind 4 via `@tailwindcss/vite` + `@import "tailwindcss";`.

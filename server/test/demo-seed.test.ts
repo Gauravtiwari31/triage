@@ -104,6 +104,49 @@ describe('demo seed', () => {
     );
   });
 
+  it('writes timelines that match the rules the API enforces', async () => {
+    await seed();
+
+    const incidents = await IncidentModel.find().sort({ number: 1 });
+    const numbersWhere = (broken: (incident: (typeof incidents)[number]) => boolean) =>
+      incidents.filter(broken).map((incident) => incident.number);
+
+    // Only transition messages are public: a note on the status page would be a leak.
+    expect(
+      numbersWhere(({ timeline }) =>
+        timeline.some((e) => (e.type === 'status_change') !== (e.visibility === 'public')),
+      ),
+    ).toEqual([]);
+    expect(
+      numbersWhere(({ timeline, acknowledgedAt }) => {
+        const acknowledged = timeline.find((e) => e.type === 'acknowledged');
+        return acknowledged?.at.getTime() !== acknowledgedAt?.getTime();
+      }),
+    ).toEqual([]);
+    expect(
+      numbersWhere(({ timeline, status, resolvedAt }) => {
+        const moves = timeline.filter((e) => e.type === 'status_change');
+        const last = moves.at(-1);
+        const resolvedEntry = moves.find((e) => e.to === 'resolved');
+        return (
+          (last?.to ?? 'investigating') !== status ||
+          resolvedEntry?.at.getTime() !== resolvedAt?.getTime()
+        );
+      }),
+    ).toEqual([]);
+  });
+
+  it('spreads the history over the weeks the dashboard charts', async () => {
+    await seed();
+
+    const starts = (await IncidentModel.find()).map((incident) => incident.startedAt.getTime());
+    const weeks = new Set(
+      starts.map((start) => Math.floor((NOW.getTime() - start) / (7 * DAY_MS))),
+    );
+
+    expect(weeks.size).toBeGreaterThanOrEqual(5);
+  });
+
   it('leaves a SEV2 outage open on Payments API and an unacknowledged SEV3 on Search API', async () => {
     await seed();
     const payments = await ServiceModel.findOne({ slug: 'payments-api' });

@@ -22,15 +22,17 @@ curl -c jar.txt -H "Content-Type: application/json" \
 curl -b jar.txt http://localhost:4000/api/v1/services
 ```
 
-(In Windows PowerShell, call `curl.exe` instead of `curl`.)
+These are bash commands. On Windows, run them in Git Bash: PowerShell handles the quotes and line
+breaks differently.
 
 ## Conventions
 
 **Requests**
 
-- JSON bodies only, at most 100 kb.
-- Schemas are strict: an unknown field in a body or query string is a `400 VALIDATION_ERROR`, not
-  silently ignored.
+- JSON bodies only, at most 100 kb, sent with `Content-Type: application/json`. A body of any other
+  type isn't read, so the request fails validation as if it were empty.
+- Schemas are strict: an unknown field in a body is a `400 VALIDATION_ERROR`, not silently ignored.
+  So is an unknown query parameter on an endpoint that documents a query.
 - Ids are MongoDB ObjectIds: 24 hexadecimal characters. A malformed id in the path is a
   `400 INVALID_ID`.
 - Dates are ISO-8601 strings. Responses are always UTC (`2026-12-13T08:40:00.000Z`). Inputs must
@@ -506,7 +508,7 @@ platform's health check.
 | `INVALID_STATE`          | 409  | An action the incident's current status doesn't allow                                  |
 | `VERSION_CONFLICT`       | 409  | `expectedVersion` is stale: someone changed the incident first                         |
 | `PAYLOAD_TOO_LARGE`      | 413  | The body is over 100 kb                                                                |
-| `UNSUPPORTED_MEDIA_TYPE` | 415  | The body's content type can't be read                                                  |
+| `UNSUPPORTED_MEDIA_TYPE` | 415  | The body uses a character set or compression the server can't read                     |
 | `RATE_LIMITED`           | 429  | Too many sign-in or register attempts from one address                                 |
 | `INTERNAL_ERROR`         | 500  | A bug on our side. The message is generic; the log has the stack under the `requestId` |
 | `DB_UNAVAILABLE`         | 503  | The health check can't reach MongoDB                                                   |
