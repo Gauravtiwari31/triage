@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 import { ConflictError, NotFoundError } from '../../lib/errors.js';
 import { isDuplicateKeyError } from '../../lib/mongo-errors.js';
-import { escapeRegex } from '../../lib/regex.js';
+import { containsText } from '../../lib/regex.js';
 import { toSlug } from '../../lib/slug.js';
 import {
   ServiceModel,
@@ -66,9 +66,7 @@ export async function listServices({
 }: ListServicesQuery): Promise<ServiceDto[]> {
   const services = await ServiceModel.find({
     ...(includeArchived ? {} : { isArchived: false }),
-    // A RegExp value, not a { $regex } object: sanitizeFilter leaves it alone, and the
-    // escaping makes it a plain case-insensitive substring match.
-    ...(q ? { name: new RegExp(escapeRegex(q), 'i') } : {}),
+    ...(q ? { name: containsText(q) } : {}),
   }).sort({ slug: 1 });
   return services.map(toServiceDto);
 }

@@ -1,15 +1,18 @@
 import { z } from 'zod';
 import { idParamsSchema } from '../../lib/schemas.js';
+import { toSlug } from '../../lib/slug.js';
 import { SERVICE_TIERS } from './service.model.js';
 
-// The slug keeps letters, digits and combining marks; requiring a real letter or digit means a
-// name made only of punctuation or marks is rejected rather than getting an odd or empty slug.
+// Checked on the slug, not the name: a name of punctuation, lone accents or invisible characters
+// has no letter or digit left there, and would be blank on screen or impossible to tell apart.
 const nameSchema = z
-  .string()
+  .string({ error: 'Enter a name' })
   .trim()
   .min(2, { error: 'Use at least 2 characters' })
   .max(60, { error: 'Use at most 60 characters' })
-  .refine((name) => /[\p{L}\p{N}]/u.test(name), { error: 'Use at least one letter or number' });
+  .refine((name) => /[\p{L}\p{N}]/u.test(toSlug(name)), {
+    error: 'Use at least one letter or number',
+  });
 
 const tierSchema = z.enum(SERVICE_TIERS, { error: 'Choose critical, high or standard' });
 const descriptionSchema = z.string().trim().max(500, { error: 'Use at most 500 characters' });

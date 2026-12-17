@@ -122,6 +122,19 @@ describe('services', () => {
       ]);
     });
 
+    it('rejects a name made of invisible letters, and says which field is wrong (BUG-07)', async () => {
+      const { agent } = await loginAs(app, 'admin');
+
+      // U+3164 counts as a letter, but it is blank on screen and the slug drops it.
+      const res = await agent.post(SERVICES).send({ name: '\u{3164}\u{3164}', tier: 'high' });
+
+      expect(res.status).toBe(400);
+      expect(res.body.error.details).toEqual([
+        { path: 'name', message: 'Use at least one letter or number' },
+      ]);
+      expect(await ServiceModel.countDocuments()).toBe(0);
+    });
+
     it('keeps names in scripts with vowel signs apart', async () => {
       const { agent } = await loginAs(app, 'admin');
 
@@ -186,6 +199,20 @@ describe('services', () => {
 
       expect(res.status).toBe(200);
       expect(res.body.data).toEqual([]);
+    });
+
+    it.each([
+      ['line separator', '\u{2028}'],
+      ['paragraph separator', '\u{2029}'],
+    ])('searches for a %s without failing (BUG-06)', async (_name, character) => {
+      await makeService({ name: `Payments${character}API` });
+      await makeService({ name: 'Payments Gateway' });
+      const { agent } = await loginAs(app, 'responder');
+
+      const res = await agent.get(SERVICES).query({ q: `payments${character}a` });
+
+      expect(res.status).toBe(200);
+      expect(res.body.data).toHaveLength(1);
     });
 
     it('rejects unknown or malformed query parameters', async () => {

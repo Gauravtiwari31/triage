@@ -17,6 +17,9 @@ describe('toSlug', () => {
     // Invisible characters are dropped, so they can't make a look-alike name.
     ['Payments API\u{FE0F}', 'payments-api'],
     ['Pay\u{00AD}ments\u{200B} API', 'payments-api'],
+    // Dropped before letters and accents are joined, so one can't keep "e" and its accent apart.
+    ['Cafe\u{200B}\u{0301} Orders', 'café-orders'],
+    ['\u{3164}\u{3164}', ''],
   ])('%j → %j', (name, slug) => {
     expect(toSlug(name)).toBe(slug);
   });
@@ -46,5 +49,11 @@ describe('escapeRegex', () => {
 
     expect(escaped).not.toContain('\0');
     expect(new RegExp(escaped).test('xa\0bx')).toBe(true);
+  });
+
+  it('keeps digits after a NUL out of the escape', () => {
+    // Written as \0, a following "12" would turn into the octal escape \012, a line feed.
+    expect(new RegExp(escapeRegex('a\x0012')).test('a\x0012')).toBe(true);
+    expect(new RegExp(escapeRegex('a\x0012')).test('a\n')).toBe(false);
   });
 });

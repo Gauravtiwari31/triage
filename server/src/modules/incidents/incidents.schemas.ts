@@ -10,7 +10,7 @@ const CLOCK_SKEW_MS = 60 * 1000;
 export const createIncidentSchemas = {
   body: z.strictObject({
     title: z
-      .string()
+      .string({ error: 'Enter a title' })
       .trim()
       .min(5, { error: 'Use at least 5 characters' })
       .max(120, { error: 'Use at most 120 characters' }),
