@@ -8,6 +8,9 @@ import {
 import type { AuthConfig } from './modules/auth/auth.config.js';
 import { createAuthRouter } from './modules/auth/auth.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
+import { createIncidentsRouter } from './modules/incidents/incidents.routes.js';
+import { isServiceInUse } from './modules/incidents/incidents.service.js';
+import { createServicesRouter } from './modules/services/services.routes.js';
 
 export interface ApiRouterOptions {
   auth: AuthConfig;
@@ -26,5 +29,9 @@ export function createApiRouter({ auth, authRateLimit }: ApiRouterOptions): Rout
     '/auth',
     createAuthRouter({ config: auth, requireAuth, rateLimiter: authRateLimiter }),
   );
+  // The catalog gets "is this service in use?" from the incidents module here, so the services
+  // module never imports incident code (incidents depend on services, never the reverse).
+  router.use('/services', createServicesRouter({ requireAuth, isServiceInUse }));
+  router.use('/incidents', createIncidentsRouter({ requireAuth }));
   return router;
 }

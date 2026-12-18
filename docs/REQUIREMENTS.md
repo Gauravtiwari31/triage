@@ -160,7 +160,7 @@ stateDiagram-v2
 **Concurrency**
 
 - Every write increments `version`.
-- State-changing writes (edit, transition, postmortem) must send `expectedVersion`. A mismatch → `409 VERSION_CONFLICT`, with the current incident in `details`.
+- State-changing writes (edit, transition, postmortem) must send `expectedVersion`. A mismatch → `409 VERSION_CONFLICT`, with the expected and current version in `details`.
 - Notes are append-only and acknowledge is idempotent, so they don't need a version.
 
 **Incident fields**
