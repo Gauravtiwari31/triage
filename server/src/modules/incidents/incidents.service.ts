@@ -1,10 +1,17 @@
-import type { Types } from 'mongoose';
+import { Types, type UpdateQuery } from 'mongoose';
 import { nextSequence } from '../../db/counter.model.js';
 import { clock } from '../../lib/clock.js';
-import { BadRequestError, NotFoundError } from '../../lib/errors.js';
+import { BadRequestError, ConflictError, NotFoundError } from '../../lib/errors.js';
 import type { ServiceTier } from '../services/service.model.js';
 import { findActiveServiceIds } from '../services/services.service.js';
 import type { UserDto } from '../users/users.service.js';
+import {
+  noteEntry,
+  planAcknowledge,
+  planEdit,
+  planTransition,
+  type Actor,
+} from './incident.lifecycle.js';
 import {
   IncidentModel,
   type Incident,
@@ -14,7 +21,11 @@ import {
   type TimelineType,
   type Visibility,
 } from './incident.model.js';
-import type { CreateIncidentInput } from './incidents.schemas.js';
+import type {
+  CreateIncidentInput,
+  TransitionIncidentInput,
+  UpdateIncidentInput,
+} from './incidents.schemas.js';
 
 export interface ServiceRefDto {
   id: string;
@@ -125,6 +136,21 @@ function toIncidentDto(incident: PopulatedIncident): IncidentDto {
   };
 }
 
+function notFound(): NotFoundError {
+  return new NotFoundError('Incident not found.');
+}
+
+function versionConflict(expected: number, current: number): ConflictError {
+  return new ConflictError('This incident changed since you loaded it.', {
+    code: 'VERSION_CONFLICT',
+    details: [{ path: 'version', message: `expected ${expected}, current ${current}` }],
+  });
+}
+
+function toActor(user: UserDto): Actor {
+  return { id: new Types.ObjectId(user.id), name: user.name };
+}
+
 export async function getIncident(id: string): Promise<IncidentDto> {
   // Populate only names and the fields the page shows: emails and password hashes never load.
   const incident = await IncidentModel.findById(id)
@@ -133,7 +159,7 @@ export async function getIncident(id: string): Promise<IncidentDto> {
     .populate('createdBy', 'name')
     .lean<PopulatedIncident>();
   if (!incident) {
-    throw new NotFoundError('Incident not found.');
+    throw notFound();
   }
   return toIncidentDto(incident);
 }
@@ -182,6 +208,127 @@ export async function createIncident(
     ],
   });
   return getIncident(incident.id);
+}
+
+/** Loads what the lifecycle rules look at. */
+async function loadForWrite(id: string) {
+  const incident = await IncidentModel.findById(id)
+    .select('title description severity status commander acknowledgedAt version')
+    .lean();
+  if (!incident) {
+    throw notFound();
+  }
+  return incident;
+}
+
+/**
+ * Compare-and-set: one atomic update that only matches while the incident is still at
+ * `expectedVersion`. MongoDB runs updates to one document one at a time, so when two responders
+ * send the same version, the first bumps it and the second matches nothing: no update is lost.
+ */
+async function writeAtVersion(
+  id: string,
+  expectedVersion: number,
+  update: UpdateQuery<Incident>,
+): Promise<IncidentDto> {
+  const written = await IncidentModel.findOneAndUpdate(
+    { _id: id, version: expectedVersion },
+    { ...update, $inc: { ...update.$inc, version: 1 } },
+    { runValidators: true },
+  )
+    .select('_id')
+    .lean();
+  if (!written) {
+    const { version } = await loadForWrite(id); // 404 if it was deleted in the meantime
+    throw versionConflict(expectedVersion, version);
+  }
+  return getIncident(id);
+}
+
+/**
+ * Loads the incident for a write that must see the version the client saw. Checked before any
+ * rule runs: someone working from a stale page should hear "this changed", not "you can't do that".
+ */
+async function loadAtVersion(id: string, expectedVersion: number) {
+  const incident = await loadForWrite(id);
+  if (incident.version !== expectedVersion) {
+    throw versionConflict(expectedVersion, incident.version);
+  }
+  return incident;
+}
+
+/** Moves the incident to another status. The message becomes the public update. */
+export async function transitionIncident(
+  id: string,
+  { expectedVersion, to, message }: TransitionIncidentInput,
+  user: UserDto,
+): Promise<IncidentDto> {
+  const incident = await loadAtVersion(id, expectedVersion);
+  const change = planTransition(incident, to, message, toActor(user), clock.now());
+  return writeAtVersion(id, expectedVersion, {
+    $set: change.set,
+    $push: { timeline: change.entry },
+    ...(change.isReopen && { $inc: { reopenCount: 1 } }),
+  });
+}
+
+/** Edits the title, description or severity. An edit that changes nothing writes nothing. */
+export async function updateIncident(
+  id: string,
+  { expectedVersion, ...edit }: UpdateIncidentInput,
+  user: UserDto,
+): Promise<IncidentDto> {
+  const incident = await loadAtVersion(id, expectedVersion);
+  const change = planEdit(incident, edit, toActor(user), clock.now());
+  if (!change) {
+    return getIncident(id);
+  }
+  return writeAtVersion(id, expectedVersion, {
+    $set: change.set,
+    ...(change.entry && { $push: { timeline: change.entry } }),
+  });
+}
+
+/**
+ * Marks the first response. Repeating it changes nothing, so it needs no version: the update only
+ * matches while nobody has acknowledged, and two people pressing at once leave one entry.
+ */
+export async function acknowledgeIncident(id: string, user: UserDto): Promise<IncidentDto> {
+  const incident = await loadForWrite(id);
+  const change = planAcknowledge(incident, toActor(user), clock.now());
+  if (change) {
+    await IncidentModel.updateOne(
+      { _id: id, acknowledgedAt: null },
+      { $set: change.set, $push: { timeline: change.entry }, $inc: { version: 1 } },
+      { runValidators: true },
+    );
+  }
+  return getIncident(id);
+}
+
+/** Adds an internal note and returns its entry. Notes only append, so they need no version. */
+export async function addNote(
+  id: string,
+  message: string,
+  user: UserDto,
+): Promise<TimelineEntryDto> {
+  const entry = { _id: new Types.ObjectId(), ...noteEntry(message, toActor(user), clock.now()) };
+  const { matchedCount } = await IncidentModel.updateOne(
+    { _id: id },
+    { $push: { timeline: entry }, $inc: { version: 1 } },
+    { runValidators: true },
+  );
+  if (matchedCount === 0) {
+    throw notFound();
+  }
+  return toTimelineEntryDto(entry);
+}
+
+export async function deleteIncident(id: string): Promise<void> {
+  const { deletedCount } = await IncidentModel.deleteOne({ _id: id });
+  if (deletedCount === 0) {
+    throw notFound();
+  }
 }
 
 /** Whether any incident lists the service. Handed to the services module by routes.ts. */
