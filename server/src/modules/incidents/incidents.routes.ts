@@ -6,6 +6,7 @@ import {
   addNoteSchemas,
   createIncidentSchemas,
   incidentIdSchemas,
+  listIncidentsSchemas,
   transitionIncidentSchemas,
   updateIncidentSchemas,
 } from './incidents.schemas.js';
@@ -19,6 +20,7 @@ export function createIncidentsRouter({ requireAuth }: IncidentsRouterOptions): 
   const router = Router();
 
   router.use(requireAuth);
+  router.get('/', validate(listIncidentsSchemas), incidentsController.list);
   router.post('/', validate(createIncidentSchemas), incidentsController.create);
   router.get('/:id', validate(incidentIdSchemas), incidentsController.get);
   router.patch('/:id', validate(updateIncidentSchemas), incidentsController.update);
