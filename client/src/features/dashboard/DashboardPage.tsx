@@ -1,5 +1,6 @@
-import { useCurrentUser } from '../auth/current-user';
 import { usePageTitle } from '../../lib/usePageTitle';
+import { useCurrentUser } from '../auth/current-user';
+import { OpenIncidents } from '../incidents/components/OpenIncidents';
 import { ApiStatus } from './components/ApiStatus';
 
 export function DashboardPage() {
@@ -15,6 +16,7 @@ export function DashboardPage() {
           small engineering teams.
         </p>
       </header>
+      <OpenIncidents />
       <ApiStatus />
     </div>
   );

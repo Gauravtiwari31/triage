@@ -1,5 +1,6 @@
 import type { User } from '../api/auth';
-import type { Incident, TimelineEntry } from '../api/incidents';
+import type { ApiPage } from '../api/http';
+import type { Incident, IncidentSummary, TimelineEntry } from '../api/incidents';
 import type { Service } from '../api/services';
 
 export function makeUser(overrides: Partial<User> = {}): User {
@@ -62,5 +63,16 @@ export function makeIncident(overrides: Partial<Incident> = {}): Incident {
     createdAt: '2026-12-17T08:05:00.000Z',
     updatedAt: '2026-12-17T08:05:00.000Z',
     ...overrides,
+  };
+}
+
+/** A page as GET /incidents answers it: these incidents, out of `total`. */
+export function makeIncidentPage(
+  incidents: IncidentSummary[],
+  { page = 1, total = incidents.length }: { page?: number; total?: number } = {},
+): ApiPage<IncidentSummary> {
+  return {
+    data: incidents,
+    meta: { page, limit: 20, total, totalPages: Math.ceil(total / 20) },
   };
 }

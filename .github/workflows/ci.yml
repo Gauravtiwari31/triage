@@ -32,3 +32,5 @@ jobs:
       - run: npm run typecheck
       - run: npm run test:coverage
       - run: npm run build
+      # Drives the build from the step above in the Chrome that the runner already has.
+      - run: npm run test:e2e

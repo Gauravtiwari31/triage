@@ -6,6 +6,7 @@ import { RegisterPage } from '../features/auth/RegisterPage';
 import { RequireAuth } from '../features/auth/RequireAuth';
 import { DashboardPage } from '../features/dashboard/DashboardPage';
 import { IncidentPage } from '../features/incidents/IncidentPage';
+import { IncidentsPage } from '../features/incidents/IncidentsPage';
 import { NewIncidentPage } from '../features/incidents/NewIncidentPage';
 import { NotFoundPage } from '../features/not-found/NotFoundPage';
 import { ServicesPage } from '../features/services/ServicesPage';
@@ -23,6 +24,7 @@ export const routes: RouteObject[] = [
             element: <AppShell />,
             children: [
               { index: true, element: <DashboardPage /> },
+              { path: 'incidents', element: <IncidentsPage /> },
               { path: 'incidents/new', element: <NewIncidentPage /> },
               { path: 'incidents/:id', element: <IncidentPage /> },
               { path: 'services', element: <ServicesPage /> },

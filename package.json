@@ -21,11 +21,13 @@
     "lint": "oxlint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "typecheck": "npm run typecheck -w server && npm run typecheck -w client",
+    "typecheck": "npm run typecheck -w server && npm run typecheck -w client && tsc -p e2e",
     "test": "npm run test -w server && npm run test -w client",
-    "test:coverage": "npm run test:coverage -w server && npm run test -w client"
+    "test:coverage": "npm run test:coverage -w server && npm run test -w client",
+    "test:e2e": "playwright test -c e2e"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "concurrently": "^10.1.0",
     "oxlint": "^1.97.0",
     "prettier": "^3.10.2",
