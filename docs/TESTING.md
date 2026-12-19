@@ -1,15 +1,58 @@
 # Testing
 
-> Work in progress: strategy, inventory, coverage and manual results get filled in as features land.
+## Approach
+
+| Level      | What it covers                                                                                                                                         |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Unit       | The incident rules: every move from one status to another, the status page derivation, text and time helpers                                           |
+| API        | Every endpoint through real HTTP on a real in-memory MongoDB: the status code, the body, and what is in the database afterwards                        |
+| Interface  | Each screen with its API calls replaced: loading, empty, failed, validation, conflicts                                                                 |
+| End to end | One journey in Chrome on the production build: sign in, declare, acknowledge, add a note, find it in the list, then read the status page as a customer |
+
+MongoDB isn't mocked, because unique indexes, atomic updates and aggregations are what the API relies on.
+
+To check that the tests guard the rules, rules were broken on purpose, one at a time, to see a test fail. That found rules nothing was guarding, and tests were added for them.
 
 ## How to run
 
 ```bash
-npm test               # server (Vitest + Supertest + in-memory MongoDB) and client (Vitest + Testing Library)
+npm test               # server and client
 npm run test:coverage  # same, with server coverage
+npm run build && npm run test:e2e   # needs Chrome
 ```
 
 The first server run downloads a MongoDB binary (about 880 MB), then caches it.
+
+## Results
+
+Server: 248 tests. Statements 97.7%, branches 93.8%, functions 100%, lines 98.2%. Client: 78 tests. End to end: 1.
+
+**The list's index.** The default order is `startedAt`, then `number`. MongoDB can use an index for a sort only when the index holds every field of it, in that order. Measured with `explain('executionStats')` on 2,000 incidents, for a page of 20:
+
+| Index on `incidents`                  | Documents read | Sorted in memory |
+| ------------------------------------- | -------------- | ---------------- |
+| `{ startedAt: -1 }` (before)          | 2,000          | yes              |
+| `{ startedAt: -1, number: -1 }` (now) | 20             | no               |
+
+Test INC-23 in `incident-list.test.ts` keeps it that way.
+
+## Checked by hand
+
+On the demo data, in a Chromium browser:
+
+| Scenario                                                   | Result                                                        |
+| ---------------------------------------------------------- | ------------------------------------------------------------- |
+| Declare with an empty form                                 | An error on each field, nothing sent                          |
+| A start time more than 30 days ago                         | The server's error appears on that field                      |
+| A teammate changes the severity while you edit the title   | Conflict message; your title is kept, their severity is taken |
+| Delete a service that incidents use                        | Refused, with an offer to archive it                          |
+| An internal note on an incident that is on the status page | The note never appears there                                  |
+| Filter and search the list, then open its address again    | Same list, with the filters filled in                         |
+| An incident address that doesn't exist                     | "Incident not found", not an error page                       |
+| Every screen at 360 px                                     | No sideways scrolling                                         |
+| Dialogs with the keyboard                                  | Focus goes in, Escape closes, focus returns to the button     |
+
+Not checked yet: Firefox, Safari and slow networks.
 
 ## Bug log
 
