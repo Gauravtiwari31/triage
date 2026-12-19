@@ -1,10 +1,12 @@
 import type { Request, Response } from 'express';
+import { pageMeta } from '../../lib/pagination.js';
 import { currentUser } from '../../middleware/auth.js';
 import { inputOf } from '../../middleware/validate.js';
 import {
   addNoteSchemas,
   createIncidentSchemas,
   incidentIdSchemas,
+  listIncidentsSchemas,
   transitionIncidentSchemas,
   updateIncidentSchemas,
 } from './incidents.schemas.js';
@@ -14,11 +16,18 @@ import {
   createIncident,
   deleteIncident,
   getIncident,
+  listIncidents,
   transitionIncident,
   updateIncident,
 } from './incidents.service.js';
 
 export const incidentsController = {
+  async list(_req: Request, res: Response): Promise<void> {
+    const { query } = inputOf(res, listIncidentsSchemas);
+    const { incidents, total } = await listIncidents(query);
+    res.json({ data: incidents, meta: pageMeta(query, total) });
+  },
+
   async create(_req: Request, res: Response): Promise<void> {
     const { body } = inputOf(res, createIncidentSchemas);
     res.status(201).json({ data: await createIncident(body, currentUser(res)) });
