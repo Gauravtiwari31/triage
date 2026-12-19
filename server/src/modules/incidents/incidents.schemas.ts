@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { clock } from '../../lib/clock.js';
+import { paginationFields } from '../../lib/pagination.js';
 import { idParamsSchema, objectIdSchema } from '../../lib/schemas.js';
-import { SEVERITIES, STATUSES } from './incident.model.js';
+import { INCIDENT_SORTS, SEVERITIES, STATUSES } from './incident.model.js';
 
 const MAX_BACKDATE_MS = 30 * 24 * 60 * 60 * 1000;
 // A browser clock can run slightly ahead of the server's.
@@ -47,6 +48,33 @@ export const createIncidentSchemas = {
 
 export const incidentIdSchemas = { params: idParamsSchema };
 
+/**
+ * One of the allowed words, or several separated by commas: `status=investigating,identified`.
+ * The words come from the model, so the filter can't drift from what a status may be. A bad
+ * entry reports its position (`status.1`), the way a bad service in a new incident does.
+ */
+function csvOf<const T extends readonly [string, ...string[]]>(values: T, error: string) {
+  return z
+    .string({ error })
+    .transform((value) => value.split(',').map((entry) => entry.trim()))
+    .pipe(z.array(z.enum(values, { error })).min(1, { error }));
+}
+
+export const listIncidentsSchemas = {
+  query: z.strictObject({
+    ...paginationFields,
+    sort: z
+      .enum(INCIDENT_SORTS, {
+        error: 'Sort by -startedAt, startedAt, severity, -severity, number or -number',
+      })
+      .default('-startedAt'),
+    status: csvOf(STATUSES, 'Choose investigating, identified, monitoring or resolved').optional(),
+    severity: csvOf(SEVERITIES, 'Choose SEV1, SEV2, SEV3 or SEV4').optional(),
+    service: objectIdSchema.optional(),
+    q: z.string().trim().max(100, { error: 'Use at most 100 characters' }).optional(),
+  }),
+};
+
 export const updateIncidentSchemas = {
   params: idParamsSchema,
   body: z
@@ -87,6 +115,7 @@ export const addNoteSchemas = {
   }),
 };
 
+export type ListIncidentsQuery = z.output<typeof listIncidentsSchemas.query>;
 export type CreateIncidentInput = z.output<typeof createIncidentSchemas.body>;
 export type UpdateIncidentInput = z.output<typeof updateIncidentSchemas.body>;
 export type TransitionIncidentInput = z.output<typeof transitionIncidentSchemas.body>;

@@ -6,6 +6,17 @@ export type Severity = (typeof SEVERITIES)[number];
 export const STATUSES = ['investigating', 'identified', 'monitoring', 'resolved'] as const;
 export type Status = (typeof STATUSES)[number];
 
+/** The orders GET /incidents accepts. A leading `-` is descending. */
+export const INCIDENT_SORTS = [
+  '-startedAt',
+  'startedAt',
+  'severity',
+  '-severity',
+  'number',
+  '-number',
+] as const;
+export type IncidentSort = (typeof INCIDENT_SORTS)[number];
+
 export const TIMELINE_TYPES = [
   'declared',
   'acknowledged',
