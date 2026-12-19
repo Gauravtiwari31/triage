@@ -1,7 +1,9 @@
-import mongoose, { Types, type UpdateQuery } from 'mongoose';
+import mongoose, { Types, type QueryFilter, type SortOrder, type UpdateQuery } from 'mongoose';
 import { nextSequence } from '../../db/counter.model.js';
 import { clock } from '../../lib/clock.js';
 import { BadRequestError, ConflictError, NotFoundError } from '../../lib/errors.js';
+import { skipFor } from '../../lib/pagination.js';
+import { containsText } from '../../lib/regex.js';
 import type { ServiceTier } from '../services/service.model.js';
 import { findActiveServiceIds } from '../services/services.service.js';
 import type { UserDto } from '../users/users.service.js';
@@ -17,6 +19,7 @@ import {
   IncidentModel,
   STATUSES,
   type Incident,
+  type IncidentSort,
   type Severity,
   type Status,
   type TimelineEntry,
@@ -25,6 +28,7 @@ import {
 } from './incident.model.js';
 import type {
   CreateIncidentInput,
+  ListIncidentsQuery,
   TransitionIncidentInput,
   UpdateIncidentInput,
 } from './incidents.schemas.js';
@@ -53,8 +57,8 @@ export interface TimelineEntryDto {
   at: string;
 }
 
-/** An incident as the detail page sees it: services and people filled in. */
-export interface IncidentDto {
+/** An incident as the list sees it: services and people filled in, but no timeline. */
+export interface IncidentSummaryDto {
   id: string;
   number: number;
   title: string;
@@ -68,10 +72,14 @@ export interface IncidentDto {
   acknowledgedAt: string | null;
   resolvedAt: string | null;
   reopenCount: number;
-  timeline: TimelineEntryDto[];
   version: number;
   createdAt: string;
   updatedAt: string;
+}
+
+/** An incident as the detail page sees it: the summary plus the whole timeline. */
+export interface IncidentDto extends IncidentSummaryDto {
+  timeline: TimelineEntryDto[];
 }
 
 interface PopulatedService {
@@ -93,6 +101,9 @@ type PopulatedIncident = Omit<Incident, 'services' | 'commander' | 'createdBy'> 
   createdBy: PopulatedUser | null;
 };
 
+/** What the list query reads back: the same document with `timeline` left out of the projection. */
+type PopulatedIncidentSummary = Omit<PopulatedIncident, 'timeline'>;
+
 function toUserRef(user: PopulatedUser | null): UserRefDto | null {
   return user ? { id: user._id.toString(), name: user.name } : null;
 }
@@ -111,7 +122,7 @@ function toTimelineEntryDto(entry: TimelineEntry): TimelineEntryDto {
   };
 }
 
-function toIncidentDto(incident: PopulatedIncident): IncidentDto {
+function toIncidentSummaryDto(incident: PopulatedIncidentSummary): IncidentSummaryDto {
   return {
     id: incident._id.toString(),
     number: incident.number,
@@ -131,10 +142,17 @@ function toIncidentDto(incident: PopulatedIncident): IncidentDto {
     acknowledgedAt: incident.acknowledgedAt?.toISOString() ?? null,
     resolvedAt: incident.resolvedAt?.toISOString() ?? null,
     reopenCount: incident.reopenCount,
-    timeline: incident.timeline.map(toTimelineEntryDto),
     version: incident.version,
     createdAt: incident.createdAt.toISOString(),
     updatedAt: incident.updatedAt.toISOString(),
+  };
+}
+
+// One mapper for both shapes, so the list and the detail page can't drift apart.
+function toIncidentDto(incident: PopulatedIncident): IncidentDto {
+  return {
+    ...toIncidentSummaryDto(incident),
+    timeline: incident.timeline.map(toTimelineEntryDto),
   };
 }
 
@@ -164,6 +182,88 @@ export async function getIncident(id: string): Promise<IncidentDto> {
     throw notFound();
   }
   return toIncidentDto(incident);
+}
+
+/** `INC-42`, `inc42`, or the padded `INC-0042` the UI shows. Anything else is not a number. */
+function incidentNumberFrom(q: string): number | null {
+  // At most 9 digits, so the filter stays a safe integer; a longer one is read as title text.
+  const digits = /^inc[-\s]?0*(\d{1,9})$/i.exec(q)?.[1];
+  return digits === undefined ? null : Number(digits);
+}
+
+/** `q` searches one incident number exactly, or else the titles as plain text. */
+function searchFilter(q: string | undefined): QueryFilter<Incident> {
+  if (q === undefined) {
+    return {};
+  }
+  const number = incidentNumberFrom(q);
+  // containsText(), never a RegExp: user text with a NUL or a line separator in it would
+  // otherwise reach MongoDB as a pattern it refuses to run (BUG-03, BUG-06).
+  return number === null ? { title: containsText(q) } : { number };
+}
+
+function listFilter({ status, severity, service, q }: ListIncidentsQuery): QueryFilter<Incident> {
+  return {
+    // sanitizeFilter wraps a bare `{ $in: [...] }` in $eq, which casts to a 400 INVALID_ID:
+    // trusted() says the operator is ours and not something a client sent.
+    ...(status && { status: mongoose.trusted({ $in: status }) }),
+    ...(severity && { severity: mongoose.trusted({ $in: severity }) }),
+    // An id against the array field matches every incident that lists it; no operator needed.
+    ...(service && { services: service }),
+    ...searchFilter(q),
+  };
+}
+
+/**
+ * The chosen order, with `-number` as the tie-break the contract promises, so paging never shows
+ * an incident twice or skips one. Not appended when `number` is already the key: one object
+ * can't hold both directions, and appending it there would reverse the sort.
+ *
+ * `severity` needs no rank mapping: SEV1…SEV4 are stored as those strings, so ascending is
+ * SEV1 first, which is what the contract asks for.
+ */
+function sortFor(sort: IncidentSort): Record<string, SortOrder> {
+  const descending = sort.startsWith('-');
+  const field = descending ? sort.slice(1) : sort;
+  const order: SortOrder = descending ? -1 : 1;
+  return field === 'number' ? { number: order } : { [field]: order, number: -1 };
+}
+
+/**
+ * One page of the list, built but not run. Exported so the index test can `explain()` exactly
+ * what the endpoint runs instead of a copy of it that could drift. Population is left to
+ * listIncidents: those are separate lookups by `_id` and never part of this plan.
+ */
+export function incidentPageQuery(query: ListIncidentsQuery) {
+  return IncidentModel.find(listFilter(query))
+    .select('-timeline')
+    .sort(sortFor(query.sort))
+    .skip(skipFor(query))
+    .limit(query.limit);
+}
+
+export interface IncidentPage {
+  incidents: IncidentSummaryDto[];
+  total: number;
+}
+
+/**
+ * The incident list: filters, search and order from the query, with the total the page meta
+ * needs. A page past the end is simply empty, with the real total.
+ */
+export async function listIncidents(query: ListIncidentsQuery): Promise<IncidentPage> {
+  const pageQuery = incidentPageQuery(query);
+  const [incidents, total] = await Promise.all([
+    // The same narrow projections as the detail page: no emails, no password hashes.
+    pageQuery
+      .populate('services', 'name tier isArchived')
+      .populate('commander', 'name')
+      .populate('createdBy', 'name')
+      .lean<PopulatedIncidentSummary[]>(),
+    // getFilter() is the page query's own filter, so the count can never drift from the rows.
+    IncidentModel.countDocuments(pageQuery.getFilter()),
+  ]);
+  return { incidents: incidents.map(toIncidentSummaryDto), total };
 }
 
 /**
