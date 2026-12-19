@@ -94,7 +94,7 @@ anything else is replaced with a fresh UUID.
 | GET    | `/services/:id`              | signed in | Live    |
 | PATCH  | `/services/:id`              | admin     | Live    |
 | DELETE | `/services/:id`              | admin     | Live    |
-| GET    | `/incidents`                 | signed in | Planned |
+| GET    | `/incidents`                 | signed in | Live    |
 | POST   | `/incidents`                 | signed in | Live    |
 | GET    | `/incidents/:id`             | signed in | Live    |
 | PATCH  | `/incidents/:id`             | signed in | Live    |
@@ -310,7 +310,7 @@ Content-Type: application/json
 `200` with the full incident: services, commander and creator filled in, and the whole timeline.
 `404 NOT_FOUND`, `400 INVALID_ID`.
 
-### GET /incidents — Planned
+### GET /incidents — Live
 
 The incident list, with filters, search, sorting and pages. Query (all optional):
 
