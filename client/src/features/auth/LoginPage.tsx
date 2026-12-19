@@ -8,6 +8,7 @@ import { Button } from '../../components/ui/Button';
 import { ErrorAlert } from '../../components/ui/ErrorAlert';
 import { TextField } from '../../components/ui/TextField';
 import { applyServerFieldErrors } from '../../lib/form-errors';
+import { usePageTitle } from '../../lib/usePageTitle';
 import { AuthCard } from './AuthCard';
 import { useLogin } from './hooks/useLogin';
 
@@ -23,6 +24,7 @@ type LoginForm = z.infer<typeof loginFormSchema>;
 const FIELDS = ['email', 'password'] as const;
 
 export function LoginPage() {
+  usePageTitle('Sign in');
   const [searchParams] = useSearchParams();
   const login = useLogin();
   const [formError, setFormError] = useState<ApiError | null>(null);
