@@ -103,7 +103,7 @@ anything else is replaced with a fresh UUID.
 | POST   | `/incidents/:id/transitions` | signed in | Live    |
 | POST   | `/incidents/:id/notes`       | signed in | Live    |
 | GET    | `/metrics/summary`           | signed in | Planned |
-| GET    | `/public/status`             | anyone    | Planned |
+| GET    | `/public/status`             | anyone    | Live    |
 | GET    | `/health`                    | anyone    | Live    |
 
 ## Auth
@@ -437,9 +437,9 @@ Numbers for the dashboard. Query (all optional):
 - `topServices` is the 5 services listed most often by incidents in the window.
 - `400 VALIDATION_ERROR` for a bad range or an unknown time zone.
 
-## Public status — Planned
+## Public status
 
-### GET /public/status
+### GET /public/status — Live
 
 What the world sees at `/status`. No sign-in needed.
 
@@ -478,8 +478,9 @@ What the world sees at `/status`. No sign-in needed.
   incidents that list it: SEV1 → `major_outage`, SEV2 → `partial_outage`,
   SEV3 → `degraded_performance`. SEV4 incidents are internal and never change the page.
 - `overall` is the worst service status, or `operational` when all is well.
-- `activeIncidents` are the open SEV1–SEV3 incidents. `updates` holds only `public` timeline
-  entries.
+- `activeIncidents` are the open SEV1–SEV3 incidents, worst first and then newest first. `updates`
+  holds only `public` timeline entries, newest first. `services` leaves out archived services, and
+  an incident whose services are all archived isn't listed.
 - Nothing internal leaves the server here: no database ids, emails, people's names, notes or
   internal entries.
 

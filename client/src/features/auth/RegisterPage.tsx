@@ -8,6 +8,7 @@ import { Button } from '../../components/ui/Button';
 import { ErrorAlert } from '../../components/ui/ErrorAlert';
 import { TextField } from '../../components/ui/TextField';
 import { applyServerFieldErrors } from '../../lib/form-errors';
+import { usePageTitle } from '../../lib/usePageTitle';
 import { AuthCard } from './AuthCard';
 import { useRegister } from './hooks/useRegister';
 
@@ -34,6 +35,7 @@ type RegisterForm = z.infer<typeof registerFormSchema>;
 const FIELDS = ['name', 'email', 'password'] as const;
 
 export function RegisterPage() {
+  usePageTitle('Create an account');
   const [searchParams] = useSearchParams();
   const registerUser = useRegister();
   const [formError, setFormError] = useState<ApiError | null>(null);

@@ -4,7 +4,11 @@ import { useLogout } from '../../features/auth/hooks/useLogout';
 import { cn } from '../../lib/cn';
 import { Button } from '../ui/Button';
 
-const NAV_ITEMS = [{ to: '/', label: 'Dashboard' }] as const;
+const NAV_ITEMS = [
+  { to: '/', label: 'Dashboard' },
+  { to: '/services', label: 'Services' },
+  { to: '/status', label: 'Status page' },
+] as const;
 
 /** Header and nav around every signed-in page. */
 export function AppShell() {
@@ -41,8 +45,15 @@ export function AppShell() {
               </NavLink>
             ))}
           </nav>
-          <div className="ml-auto flex items-center gap-3">
-            <span className="text-sm text-slate-700">
+          <div className="ml-auto flex flex-wrap items-center gap-3">
+            <Link
+              to="/incidents/new"
+              className="rounded-md bg-red-700 px-3 py-2 text-sm font-medium text-white hover:bg-red-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
+            >
+              Declare incident
+            </Link>
+            {/* Left out on phones, where it would push "Sign out" onto a third row. */}
+            <span className="hidden text-sm text-slate-700 sm:inline">
               {user.name}{' '}
               <span className="rounded bg-slate-100 px-1.5 py-0.5 text-xs font-medium text-slate-600">
                 {user.role}

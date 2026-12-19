@@ -172,6 +172,7 @@ stateDiagram-v2
 
 - For each non-archived service: take the worst severity among _open_ incidents that list it, excluding SEV4, and map it with the table above. No open incidents → `operational`.
 - The overall banner shows the worst service status.
+- An open incident is listed unless it's SEV4 or every service it lists is archived.
 
 **Metrics.** The cohort is incidents whose `startedAt` falls in `[from, to)`, using timezone `tz` (default: the last 30 days).
 
