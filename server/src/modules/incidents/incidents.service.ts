@@ -1,4 +1,4 @@
-import { Types, type UpdateQuery } from 'mongoose';
+import mongoose, { Types, type UpdateQuery } from 'mongoose';
 import { nextSequence } from '../../db/counter.model.js';
 import { clock } from '../../lib/clock.js';
 import { BadRequestError, ConflictError, NotFoundError } from '../../lib/errors.js';
@@ -6,6 +6,7 @@ import type { ServiceTier } from '../services/service.model.js';
 import { findActiveServiceIds } from '../services/services.service.js';
 import type { UserDto } from '../users/users.service.js';
 import {
+  isOpen,
   noteEntry,
   planAcknowledge,
   planEdit,
@@ -14,6 +15,7 @@ import {
 } from './incident.lifecycle.js';
 import {
   IncidentModel,
+  STATUSES,
   type Incident,
   type Severity,
   type Status,
@@ -329,6 +331,36 @@ export async function deleteIncident(id: string): Promise<void> {
   if (deletedCount === 0) {
     throw notFound();
   }
+}
+
+/** What the public status page may know about an open incident: no people and no internal entries. */
+export interface OpenIncident {
+  number: number;
+  title: string;
+  severity: Severity;
+  status: Status;
+  serviceIds: string[];
+  startedAt: Date;
+  publicUpdates: { status: string; message: string; at: Date }[];
+}
+
+export async function findOpenIncidents(): Promise<OpenIncident[]> {
+  const incidents = await IncidentModel.find({
+    status: mongoose.trusted({ $in: STATUSES.filter(isOpen) }),
+  })
+    .select('number title severity status services startedAt timeline')
+    .lean();
+  return incidents.map((incident) => ({
+    number: incident.number,
+    title: incident.title,
+    severity: incident.severity,
+    status: incident.status,
+    serviceIds: incident.services.map(String),
+    startedAt: incident.startedAt,
+    publicUpdates: incident.timeline.flatMap(({ visibility, to, message, at }) =>
+      visibility === 'public' && to && message ? [{ status: to, message, at }] : [],
+    ),
+  }));
 }
 
 /** Whether any incident lists the service. Handed to the services module by routes.ts. */

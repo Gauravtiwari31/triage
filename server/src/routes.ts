@@ -11,6 +11,7 @@ import { healthRouter } from './modules/health/health.routes.js';
 import { createIncidentsRouter } from './modules/incidents/incidents.routes.js';
 import { isServiceInUse } from './modules/incidents/incidents.service.js';
 import { createServicesRouter } from './modules/services/services.routes.js';
+import { statusRouter } from './modules/status/status.routes.js';
 
 export interface ApiRouterOptions {
   auth: AuthConfig;
@@ -25,6 +26,7 @@ export function createApiRouter({ auth, authRateLimit }: ApiRouterOptions): Rout
 
   const router = Router();
   router.use('/health', healthRouter);
+  router.use('/public', statusRouter);
   router.use(
     '/auth',
     createAuthRouter({ config: auth, requireAuth, rateLimiter: authRateLimiter }),

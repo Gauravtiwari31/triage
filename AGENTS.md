@@ -33,6 +33,9 @@ Spec: docs/REQUIREMENTS.md. API contract: docs/API.md. Decisions: docs/DECISIONS
 - Incident writes that change state go through the version compare-and-set helper.
 - client: API calls only in `src/api/*`; components use hooks from `features/*/hooks`; server state = TanStack Query;
   filters live in the URL.
+- client, reuse before writing new: `components/ui/*` (Dialog, Badge, FormField and its fields, Skeleton, EmptyState,
+  ErrorState, toasts), `lib/labels.ts` (names and colours of severities and statuses), `lib/format.ts`, `lib/query-keys.ts`.
+  After a change, put the answer in the cache and invalidate every key worked out from it (see `useIncident.ts`).
 
 ## Conventions
 
