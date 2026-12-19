@@ -5,6 +5,12 @@ export interface ApiData<T> {
   data: T;
 }
 
+/** Success envelope for one page of a list. */
+export interface ApiPage<T> {
+  data: T[];
+  meta: { page: number; limit: number; total: number; totalPages: number };
+}
+
 export interface ApiErrorDetail {
   path: string;
   message: string;

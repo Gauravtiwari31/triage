@@ -3,7 +3,9 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getMe, login, logout, register, type User } from '../../api/auth';
 import { getHealth } from '../../api/health';
+import { listIncidents } from '../../api/incidents';
 import { routes } from '../../app/router';
+import { makeIncidentPage } from '../../test/fixtures';
 import { renderRoutes } from '../../test/render';
 
 vi.mock('../../api/auth', () => ({
@@ -14,6 +16,10 @@ vi.mock('../../api/auth', () => ({
 }));
 vi.mock('../../api/health', () => ({
   getHealth: vi.fn<typeof getHealth>().mockResolvedValue({ status: 'ok', db: 'up' }),
+}));
+vi.mock('../../api/incidents', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../api/incidents')>()),
+  listIncidents: vi.fn<typeof listIncidents>(),
 }));
 
 const user: User = {
@@ -28,6 +34,7 @@ describe('AppShell', () => {
   beforeEach(() => {
     vi.mocked(getMe).mockReset().mockResolvedValue(user);
     vi.mocked(logout).mockReset().mockResolvedValue(undefined);
+    vi.mocked(listIncidents).mockReset().mockResolvedValue(makeIncidentPage([]));
   });
 
   afterEach(() => {

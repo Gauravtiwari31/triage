@@ -6,6 +6,7 @@ import { Button } from '../ui/Button';
 
 const NAV_ITEMS = [
   { to: '/', label: 'Dashboard' },
+  { to: '/incidents', label: 'Incidents' },
   { to: '/services', label: 'Services' },
   { to: '/status', label: 'Status page' },
 ] as const;
@@ -26,15 +27,15 @@ export function AppShell() {
           <Link to="/" className="text-lg font-semibold tracking-tight">
             Triage
           </Link>
-          <nav aria-label="Main" className="flex gap-1">
+          <nav aria-label="Main" className="flex flex-wrap gap-1">
             {NAV_ITEMS.map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
-                end
+                end={item.to === '/'}
                 className={({ isActive }) =>
                   cn(
-                    'rounded-md px-2 py-1 text-sm font-medium',
+                    'rounded-md px-2 py-1 text-sm font-medium whitespace-nowrap',
                     isActive
                       ? 'bg-slate-100 text-slate-900'
                       : 'text-slate-600 hover:text-slate-900',
