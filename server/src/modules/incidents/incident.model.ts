@@ -95,11 +95,15 @@ const incidentSchema = new Schema<Incident>(
 );
 
 // Each index serves a known query.
-// List filters and the default sort: equality fields first, then the sort field (ESR rule).
+// List filters, and their order as far as startedAt: equality fields first, then the sort
+// field (ESR rule). The -number tie-break is not in here, so a filtered page still sorts.
 incidentSchema.index({ status: 1, severity: 1, startedAt: -1 });
 // Open incidents per service (status page), the service filter, and "is this service in use?".
 incidentSchema.index({ services: 1, status: 1 });
-// Newest first, and the date range for metrics.
-incidentSchema.index({ startedAt: -1 });
+// The default list sort, both keys of it: startedAt newest first, then -number to break ties.
+// MongoDB uses an index for a sort only when the sort is a prefix of the index, so number has
+// to be in here or every page re-sorts its matches in memory. Its startedAt prefix still
+// answers plain newest-first reads and the date range for metrics.
+incidentSchema.index({ startedAt: -1, number: -1 });
 
 export const IncidentModel = model<Incident>('Incident', incidentSchema);
