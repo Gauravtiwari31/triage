@@ -65,7 +65,7 @@ export function RegisterPage() {
           Already have an account?{' '}
           <Link
             to={next ? `/login?next=${encodeURIComponent(next)}` : '/login'}
-            className="font-medium text-slate-900 underline"
+            className="font-medium text-ink underline"
           >
             Sign in
           </Link>

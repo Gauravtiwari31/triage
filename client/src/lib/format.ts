@@ -20,6 +20,11 @@ export function formatDuration(ms: number): string {
   return parts.filter(Boolean).join(' ');
 }
 
+/** "+12 min": how long after the start something happened, as a stamp in a log. */
+export function formatOffset(ms: number): string {
+  return ms < MINUTE ? '+0 min' : `+${formatDuration(ms)}`;
+}
+
 /** "just now", "12 min ago", "3 d ago". A time slightly ahead (clocks differ) is "just now". */
 export function formatRelative(iso: string, now: number): string {
   const elapsed = now - Date.parse(iso);

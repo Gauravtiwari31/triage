@@ -32,9 +32,9 @@ export function Dialog({
         // In development React mounts twice; the close event of the first run arrives late.
         if (!ref.current?.open) onClose();
       }}
-      className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-xl border border-slate-200 bg-white p-6 shadow-xl backdrop:bg-slate-900/40"
+      className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-sm bg-white p-6 shadow-lg backdrop:bg-ink/60"
     >
-      <h2 id={titleId} className="mb-4 text-lg font-semibold tracking-tight">
+      <h2 id={titleId} className="mb-5 text-lg font-semibold">
         {title}
       </h2>
       {children}

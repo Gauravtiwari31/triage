@@ -30,7 +30,7 @@ export function FormField({
 
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={controlId} className="text-sm font-medium text-slate-800">
+      <label htmlFor={controlId} className="font-medium">
         {label}
       </label>
       {children({
@@ -38,13 +38,14 @@ export function FormField({
         'aria-invalid': error ? true : undefined,
         'aria-describedby': message ? messageId : undefined,
         className: cn(
-          'rounded-md border bg-white px-3 py-2 text-sm shadow-xs',
-          'focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-slate-900',
-          error ? 'border-red-500' : 'border-slate-300',
+          // 16px on phones: iOS zooms the page into any smaller field.
+          'min-h-9 w-full rounded-sm border bg-white px-2.5 py-1.5 text-base sm:text-sm',
+          'focus-visible:outline-offset-0',
+          error ? 'border-sev1' : 'border-edge',
         ),
       })}
       {message && (
-        <p id={messageId} className={cn('text-xs', error ? 'text-red-700' : 'text-slate-500')}>
+        <p id={messageId} className={cn('text-xs', error ? 'text-sev1' : 'text-muted')}>
           {message}
         </p>
       )}

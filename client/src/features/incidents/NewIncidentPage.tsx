@@ -8,6 +8,8 @@ import { SEVERITIES } from '../../api/incidents';
 import { Button } from '../../components/ui/Button';
 import { ErrorAlert } from '../../components/ui/ErrorAlert';
 import { ErrorState } from '../../components/ui/ErrorState';
+import { PageHeader } from '../../components/ui/PageHeader';
+import { SeverityTag } from '../../components/ui/SeverityTag';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { TextAreaField } from '../../components/ui/TextAreaField';
 import { TextField } from '../../components/ui/TextField';
@@ -72,19 +74,10 @@ export function NewIncidentPage() {
   });
 
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">Declare an incident</h1>
-        <p className="mt-1 text-slate-600">
-          A title, how bad it is and what it affects are enough. You can add the rest later.
-        </p>
-      </header>
+    <div className="flex max-w-2xl flex-col gap-6">
+      <PageHeader title="Declare an incident" />
 
-      <form
-        onSubmit={onSubmit}
-        noValidate
-        className="flex flex-col gap-6 rounded-xl border border-slate-200 bg-white p-6"
-      >
+      <form onSubmit={onSubmit} noValidate className="flex flex-col gap-6">
         {formError && <ErrorAlert error={formError} />}
         <TextField
           label="Title"
@@ -95,35 +88,33 @@ export function NewIncidentPage() {
         />
 
         <fieldset aria-describedby={errors.severity ? 'severity-error' : undefined}>
-          <legend className="text-sm font-medium text-slate-800">Severity</legend>
-          <div className="mt-2 grid gap-2 sm:grid-cols-2">
+          <legend className="font-medium">Severity</legend>
+          <div className="mt-1 divide-y divide-line border-y border-line">
             {SEVERITIES.map((severity) => (
               <label
                 key={severity}
-                className="flex cursor-pointer items-start gap-3 rounded-md border border-slate-300 p-3 text-sm has-checked:border-slate-900 has-checked:bg-slate-50"
+                className="flex cursor-pointer items-center gap-3 px-2 py-2.5 hover:bg-wash has-checked:bg-wash"
               >
                 <input
                   type="radio"
                   value={severity}
-                  className="mt-0.5 size-4 accent-slate-900"
+                  className="size-4 shrink-0 accent-ink"
                   {...form.register('severity')}
                 />
-                <span>
-                  <span className="font-medium">{SEVERITY[severity].label}</span>
-                  <span className="block text-slate-600">{SEVERITY[severity].meaning}</span>
-                </span>
+                <SeverityTag severity={severity} />
+                <span>{SEVERITY[severity].meaning}</span>
               </label>
             ))}
           </div>
           {errors.severity && (
-            <p id="severity-error" className="mt-1 text-xs text-red-700">
+            <p id="severity-error" className="mt-1 text-xs text-sev1">
               {errors.severity.message}
             </p>
           )}
         </fieldset>
 
         <fieldset aria-describedby={errors.services ? 'services-error' : undefined}>
-          <legend className="text-sm font-medium text-slate-800">Affected services</legend>
+          <legend className="font-medium">Affected services</legend>
           <div className="mt-2">
             {services.isPending && <Skeleton label="Loading services…" lines={2} />}
             {services.isError && (
@@ -134,7 +125,7 @@ export function NewIncidentPage() {
               />
             )}
             {services.data?.length === 0 && (
-              <p className="text-sm text-slate-600">
+              <p className="text-sm text-muted">
                 There are no services yet. An admin can add them in{' '}
                 <Link to="/services" className="underline">
                   Services
@@ -144,11 +135,11 @@ export function NewIncidentPage() {
             )}
             <div className="grid gap-x-4 gap-y-2 sm:grid-cols-2">
               {services.data?.map((service) => (
-                <label key={service.id} className="flex items-center gap-2 text-sm">
+                <label key={service.id} className="flex items-center gap-2 py-1">
                   <input
                     type="checkbox"
                     value={service.id}
-                    className="size-4 accent-slate-900"
+                    className="size-4 accent-ink"
                     {...form.register('services')}
                   />
                   <span className="wrap-anywhere">{service.name}</span>
@@ -157,7 +148,7 @@ export function NewIncidentPage() {
             </div>
           </div>
           {errors.services && (
-            <p id="services-error" className="mt-1 text-xs text-red-700">
+            <p id="services-error" className="mt-1 text-xs text-sev1">
               {errors.services.message}
             </p>
           )}

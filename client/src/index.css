@@ -1,7 +1,40 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/ibm-plex-sans/wght.css';
+@import '@fontsource/ibm-plex-mono/latin-400.css';
+@import '@fontsource/ibm-plex-mono/latin-500.css';
+
+/* The whole palette. Red, orange and amber always mean that something is wrong, so everything
+   else is neutral. `ink`, `muted` and `accent` have at least 4.5:1 contrast on white and `wash`. */
+@theme {
+  --font-sans: 'IBM Plex Sans Variable', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  --color-ink: #16191d; /* text, primary buttons, the top bar */
+  --color-muted: #555c64; /* secondary text */
+  --color-edge: #8a9199; /* borders of things you can press or type in: 3:1 on white */
+  --color-line: #dfe2e5; /* rules between rows */
+  --color-wash: #f3f4f5; /* hover and quiet backgrounds */
+  --color-accent: #0f5c70; /* links and keyboard focus */
+
+  --color-sev1: #a80f2d;
+  --color-sev2: #c2410c;
+  --color-sev3: #f2b705;
+  --color-sev4: #6b7280;
+  --color-ok: #15803d;
+}
 
 @layer base {
   body {
-    @apply bg-slate-50 text-slate-900 antialiased;
+    @apply bg-white text-sm text-ink antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-accent;
   }
 }

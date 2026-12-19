@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDuration, formatIncidentNumber, formatRelative } from './format';
+import { formatDuration, formatIncidentNumber, formatOffset, formatRelative } from './format';
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -23,6 +23,14 @@ describe('formatDuration', () => {
     [2 * DAY, '2 d'],
   ])('%i ms is "%s"', (ms, expected) => {
     expect(formatDuration(ms)).toBe(expected);
+  });
+});
+
+describe('formatOffset', () => {
+  it('stamps a moment with how long after the start it was', () => {
+    expect(formatOffset(0)).toBe('+0 min');
+    expect(formatOffset(6 * MINUTE)).toBe('+6 min');
+    expect(formatOffset(DAY + 2 * HOUR)).toBe('+1 d 2 h');
   });
 });
 

@@ -55,7 +55,7 @@ export function LoginPage() {
           New here?{' '}
           <Link
             to={next ? `/register?next=${encodeURIComponent(next)}` : '/register'}
-            className="font-medium text-slate-900 underline"
+            className="font-medium text-ink underline"
           >
             Create an account
           </Link>

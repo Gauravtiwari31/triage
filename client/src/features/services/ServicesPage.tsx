@@ -6,6 +6,7 @@ import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { ErrorAlert } from '../../components/ui/ErrorAlert';
 import { ErrorState } from '../../components/ui/ErrorState';
+import { PageHeader } from '../../components/ui/PageHeader';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { useToast } from '../../components/ui/toast-context';
 import { TIER_LABEL } from '../../lib/labels';
@@ -39,24 +40,18 @@ export function ServicesPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Services</h1>
-          <p className="mt-1 text-slate-600">
-            The things that can break. Each one gets a row on the status page.
-          </p>
-        </div>
+      <PageHeader title="Services">
         {isAdmin && <Button onClick={() => setDialog({ kind: 'add' })}>Add service</Button>}
-      </header>
+      </PageHeader>
 
-      <label className="flex w-fit items-center gap-2 text-sm text-slate-700">
+      <label className="flex w-fit items-center gap-2">
         <input
           type="checkbox"
           checked={showArchived}
           onChange={(event) =>
             setSearchParams(event.target.checked ? { archived: 'true' } : {}, { replace: true })
           }
-          className="size-4 accent-slate-900"
+          className="size-4 accent-ink"
         />
         Show archived services
       </label>
@@ -78,38 +73,36 @@ export function ServicesPage() {
         </EmptyState>
       )}
       {services.data && services.data.length > 0 && (
-        <ul className="divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white">
+        <ul className="divide-y divide-line border-y border-line">
           {services.data.map((service) => (
-            <li key={service.id} className="flex flex-wrap items-center gap-x-6 gap-y-3 px-5 py-4">
+            <li key={service.id} className="flex flex-wrap items-start gap-x-6 gap-y-2 py-3">
               <div className="min-w-0 flex-1 basis-64">
                 <h2 className="font-medium wrap-anywhere">
                   {service.name}{' '}
                   {service.isArchived && (
-                    <span className="ml-1 rounded bg-slate-200 px-1.5 py-0.5 text-xs font-medium text-slate-700">
+                    <span className="ml-1 rounded-xs border border-edge px-1 text-xs font-normal text-muted">
                       Archived
                     </span>
                   )}
                 </h2>
-                {service.description && (
-                  <p className="text-sm wrap-anywhere text-slate-600">{service.description}</p>
-                )}
-                <p className="mt-1 text-xs text-slate-500">
+                {service.description && <p className="wrap-anywhere">{service.description}</p>}
+                <p className="text-muted">
                   {TIER_LABEL[service.tier]} tier
                   {service.ownerTeam && ` · Owned by ${service.ownerTeam}`}
                 </p>
               </div>
               {isAdmin && (
                 // The service's name goes into each button for screen readers.
-                <div className="flex gap-2">
+                <div className="flex gap-4">
                   <Button
-                    variant="secondary"
+                    variant="quiet"
                     aria-label={`Edit ${service.name}`}
                     onClick={() => setDialog({ kind: 'edit', service })}
                   >
                     Edit
                   </Button>
                   <Button
-                    variant="secondary"
+                    variant="quiet"
                     aria-label={`${service.isArchived ? 'Restore' : 'Archive'} ${service.name}`}
                     onClick={() => toggleArchived(service)}
                     isPending={archive.isPending && archive.variables.id === service.id}
@@ -117,7 +110,7 @@ export function ServicesPage() {
                     {service.isArchived ? 'Restore' : 'Archive'}
                   </Button>
                   <Button
-                    variant="secondary"
+                    variant="quiet"
                     aria-label={`Delete ${service.name}`}
                     onClick={() => setDialog({ kind: 'delete', service })}
                   >

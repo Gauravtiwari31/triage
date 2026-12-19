@@ -12,11 +12,11 @@ export function Pagination({
 }) {
   if (totalPages <= 1) return null;
   return (
-    <nav aria-label="Pages" className="flex items-center justify-between gap-4">
+    <nav aria-label="Pages" className="flex items-center gap-3">
       <Button variant="secondary" disabled={page <= 1} onClick={() => onChange(page - 1)}>
         Previous
       </Button>
-      <p className="text-sm text-slate-600">
+      <p className="text-muted tabular-nums">
         Page {page} of {totalPages}
       </p>
       <Button variant="secondary" disabled={page >= totalPages} onClick={() => onChange(page + 1)}>

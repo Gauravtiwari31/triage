@@ -1,5 +1,8 @@
 import type { ReactNode } from 'react';
+import { Link } from 'react-router';
+import { Wordmark } from '../../components/ui/Wordmark';
 
+/** The frame around "Sign in" and "Create your account". */
 export function AuthCard({
   title,
   footer,
@@ -10,15 +13,20 @@ export function AuthCard({
   children: ReactNode;
 }) {
   return (
-    <main className="flex min-h-screen items-center justify-center px-4 py-12">
-      <div className="w-full max-w-sm">
-        <p className="mb-6 text-center text-lg font-semibold tracking-tight">Triage</p>
-        <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h1 className="mb-5 text-xl font-semibold tracking-tight">{title}</h1>
-          {children}
-        </section>
-        <p className="mt-4 text-center text-sm text-slate-600">{footer}</p>
-      </div>
-    </main>
+    <div className="min-h-screen">
+      <header className="bg-ink text-white">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+          <Wordmark />
+          <Link to="/status" className="text-white/70 hover:text-white focus-visible:outline-white">
+            Service status
+          </Link>
+        </div>
+      </header>
+      <main className="mx-auto max-w-sm px-4 py-12 sm:py-20">
+        <h1 className="mb-6 text-xl font-semibold">{title}</h1>
+        {children}
+        <p className="mt-6 border-t border-line pt-4 text-muted">{footer}</p>
+      </main>
+    </div>
   );
 }
