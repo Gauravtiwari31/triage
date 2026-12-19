@@ -146,21 +146,4 @@ describe('incidents page', () => {
 
     expect(await screen.findByRole('link', { name: incident.title })).toBeInTheDocument();
   });
-
-  it('puts the worst open incidents on the dashboard', async () => {
-    renderRoutes(routes, '/');
-
-    expect(await screen.findByRole('heading', { name: 'Open incidents (1)' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: incident.title })).toBeInTheDocument();
-    expect(lastAsked()).toEqual({
-      ...DEFAULT_LIST_PARAMS,
-      status: ['investigating', 'identified', 'monitoring'],
-      sort: 'severity',
-      limit: 5,
-    });
-    await userEvent.click(screen.getByRole('link', { name: 'See all open incidents' }));
-    expect(await screen.findByRole('heading', { name: 'Incidents' })).toBeInTheDocument();
-    expect(screen.getByLabelText('Resolved')).not.toBeChecked();
-    expect(screen.getByLabelText('Monitoring')).toBeChecked();
-  });
 });

@@ -25,7 +25,7 @@ The first server run downloads a MongoDB binary (about 880 MB), then caches it.
 
 ## Results
 
-Server: 248 tests. Statements 97.7%, branches 93.8%, functions 100%, lines 98.2%. Client: 78 tests. End to end: 1.
+Server: 248 tests. Statements 97.7%, branches 93.8%, functions 100%, lines 98.2%. Client: 82 tests. End to end: 1.
 
 **The list's index.** The default order is `startedAt`, then `number`. MongoDB can use an index for a sort only when the index holds every field of it, in that order. Measured with `explain('executionStats')` on 2,000 incidents, for a page of 20:
 

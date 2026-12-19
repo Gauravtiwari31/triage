@@ -1,5 +1,6 @@
 import type { IncidentStatus, TimelineEntry } from '../../../api/incidents';
 import { TimeAgo } from '../../../components/ui/TimeAgo';
+import { formatOffset } from '../../../lib/format';
 import { STATUS } from '../../../lib/labels';
 
 function statusLabel(status: string | undefined): string {
@@ -24,32 +25,39 @@ function describe(entry: TimelineEntry): string {
   }
 }
 
-/** Newest first: in a live incident, the latest entry is the one people look for. */
-export function Timeline({ entries }: { entries: TimelineEntry[] }) {
+/**
+ * The incident's log, newest first: in a live incident, the latest entry is the one people look
+ * for. Each entry is stamped with how far into the incident it happened.
+ */
+export function Timeline({ entries, startedAt }: { entries: TimelineEntry[]; startedAt: string }) {
+  const start = Date.parse(startedAt);
   return (
-    <ol className="flex flex-col gap-5 border-l-2 border-slate-200 pl-5">
+    <ol className="border-t border-line">
       {entries.toReversed().map((entry) => (
-        <li key={entry.id} className="relative text-sm">
-          <span
-            aria-hidden="true"
-            className="absolute top-1.5 -left-[1.6rem] size-2.5 rounded-full border-2 border-slate-50 bg-slate-400"
-          />
-          <p>
-            <span className="font-medium">{entry.authorName}</span> {describe(entry)}{' '}
-            {entry.visibility === 'public' && (
-              <span className="ml-1 rounded bg-blue-100 px-1.5 py-0.5 text-xs font-medium text-blue-900">
-                Public
+        <li
+          key={entry.id}
+          className="grid gap-x-5 border-b border-line py-3 sm:grid-cols-[7rem_minmax(0,1fr)]"
+        >
+          <p className="font-mono text-xs leading-5 text-muted">
+            <span className="sr-only">Time into the incident: </span>
+            {formatOffset(Date.parse(entry.at) - start)}
+          </p>
+          <div>
+            <p>
+              <span className="font-medium">{entry.authorName}</span> {describe(entry)}{' '}
+              {entry.visibility === 'public' && (
+                <span className="ml-1 rounded-xs border border-accent px-1 text-xs text-accent">
+                  Public
+                </span>
+              )}{' '}
+              <span className="text-xs text-muted">
+                <TimeAgo iso={entry.at} />
               </span>
-            )}
-          </p>
-          {entry.message && (
-            <p className="mt-1 rounded-md border border-slate-200 bg-white px-3 py-2 wrap-anywhere whitespace-pre-wrap">
-              {entry.message}
             </p>
-          )}
-          <p className="mt-1 text-xs text-slate-500">
-            <TimeAgo iso={entry.at} />
-          </p>
+            {entry.message && (
+              <p className="mt-1 max-w-prose wrap-anywhere whitespace-pre-wrap">{entry.message}</p>
+            )}
+          </div>
         </li>
       ))}
     </ol>

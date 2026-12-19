@@ -4,7 +4,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getMe, login, logout, register, type User } from '../../api/auth';
 import { getHealth } from '../../api/health';
 import { ApiError } from '../../api/http';
+import { listIncidents } from '../../api/incidents';
+import { getStatusPage } from '../../api/status';
 import { routes } from '../../app/router';
+import { makeIncidentPage, makeStatusPage } from '../../test/fixtures';
 import { renderRoutes } from '../../test/render';
 
 vi.mock('../../api/auth', () => ({
@@ -16,6 +19,11 @@ vi.mock('../../api/auth', () => ({
 vi.mock('../../api/health', () => ({
   getHealth: vi.fn<typeof getHealth>().mockResolvedValue({ status: 'ok', db: 'up' }),
 }));
+vi.mock('../../api/incidents', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../api/incidents')>()),
+  listIncidents: vi.fn<typeof listIncidents>(),
+}));
+vi.mock('../../api/status', () => ({ getStatusPage: vi.fn<typeof getStatusPage>() }));
 
 const mockedGetMe = vi.mocked(getMe);
 const mockedLogin = vi.mocked(login);
@@ -34,6 +42,8 @@ describe('login and register pages', () => {
     mockedGetMe.mockReset().mockResolvedValue(null);
     mockedLogin.mockReset();
     mockedRegister.mockReset();
+    vi.mocked(listIncidents).mockReset().mockResolvedValue(makeIncidentPage([]));
+    vi.mocked(getStatusPage).mockReset().mockResolvedValue(makeStatusPage());
   });
 
   it('shows field errors for an empty form and sends nothing', async () => {
@@ -55,7 +65,8 @@ describe('login and register pages', () => {
     await userEvent.type(screen.getByLabelText('Password'), 'a-long-enough-password');
     await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
 
-    expect(await screen.findByText('Welcome back, Gaurav')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeInTheDocument();
+    expect(screen.getByText('Gaurav')).toBeInTheDocument();
     expect(mockedLogin.mock.calls[0]?.[0]).toEqual({
       email: 'gaurav@example.com',
       password: 'a-long-enough-password',
@@ -105,6 +116,7 @@ describe('login and register pages', () => {
 
     renderRoutes(routes, '/login?next=%2F');
 
-    expect(await screen.findByText('Welcome back, Gaurav')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeInTheDocument();
+    expect(screen.getByText('Gaurav')).toBeInTheDocument();
   });
 });

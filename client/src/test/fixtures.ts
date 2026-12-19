@@ -2,6 +2,7 @@ import type { User } from '../api/auth';
 import type { ApiPage } from '../api/http';
 import type { Incident, IncidentSummary, TimelineEntry } from '../api/incidents';
 import type { Service } from '../api/services';
+import type { StatusPage } from '../api/status';
 
 export function makeUser(overrides: Partial<User> = {}): User {
   return {
@@ -74,5 +75,16 @@ export function makeIncidentPage(
   return {
     data: incidents,
     meta: { page, limit: 20, total, totalPages: Math.ceil(total / 20) },
+  };
+}
+
+/** Nothing wrong, and no services. */
+export function makeStatusPage(overrides: Partial<StatusPage> = {}): StatusPage {
+  return {
+    overall: 'operational',
+    services: [],
+    activeIncidents: [],
+    generatedAt: '2026-12-17T09:00:00.000Z',
+    ...overrides,
   };
 }

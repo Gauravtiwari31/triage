@@ -46,6 +46,10 @@ It has three kinds of users:
 - Read everything that happened in the timeline, with who did it and when.
 - Filter the list by status, severity and service, search by words or by number (`INC-42`), sort it and page through it. The filters are in the address, so a link shows a teammate the same list.
 
+**Dashboard**
+
+- Shows the open incidents, worst first, what customers see for each service right now, and the latest resolved incidents with how long they took.
+
 **Safe teamwork**
 
 - If two people change the same incident at once, the second one is told instead of silently overwriting the first. The text they typed is kept.
@@ -65,15 +69,15 @@ It has three kinds of users:
 
 ## 3. Technologies used
 
-| Part     | Technology                                                          | Why                                                                                    |
-| -------- | ------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| Database | MongoDB, Mongoose 9                                                 | An incident and its timeline are one document, so a change and its entry save together |
-| API      | Node.js, Express 5, Zod 4                                           | Express 5 handles async errors itself; a Zod schema is both the check and the type     |
-| Frontend | React 19, React Router 8, TanStack Query 5, React Hook Form, Vite 8 | Server data lives in one cache, and filters live in the address                        |
-| Styling  | Tailwind CSS 4                                                      | Small set of own components, no component library                                      |
-| Language | TypeScript 7, strict, on both sides                                 | Mistakes show up before the code runs                                                  |
-| Tests    | Vitest, Supertest, Testing Library, Playwright                      | API tests run on a real in-memory MongoDB, not on mocks                                |
-| Quality  | oxlint, Prettier, GitHub Actions                                    | Every pull request runs all checks                                                     |
+| Part     | Technology                                                          | Why                                                                                                       |
+| -------- | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Database | MongoDB, Mongoose 9                                                 | An incident and its timeline are one document, so a change and its entry save together                    |
+| API      | Node.js, Express 5, Zod 4                                           | Express 5 handles async errors itself; a Zod schema is both the check and the type                        |
+| Frontend | React 19, React Router 8, TanStack Query 5, React Hook Form, Vite 8 | Server data lives in one cache, and filters live in the address                                           |
+| Styling  | Tailwind CSS 4, IBM Plex                                            | Own components and one small set of colours; red, orange and amber only ever mean that something is wrong |
+| Language | TypeScript 7, strict, on both sides                                 | Mistakes show up before the code runs                                                                     |
+| Tests    | Vitest, Supertest, Testing Library, Playwright                      | API tests run on a real in-memory MongoDB, not on mocks                                                   |
+| Quality  | oxlint, Prettier, GitHub Actions                                    | Every pull request runs all checks                                                                        |
 
 ## 4. Application architecture
 
@@ -218,7 +222,7 @@ Each task followed the same steps:
 | Level      | Tool                                 | Tests |
 | ---------- | ------------------------------------ | ----- |
 | API, rules | Vitest, Supertest, in-memory MongoDB | 248   |
-| Interface  | Vitest, Testing Library              | 78    |
+| Interface  | Vitest, Testing Library              | 82    |
 | End to end | Playwright, on the production build  | 1     |
 
 Server coverage is 97.7% of statements and 93.8% of branches. [docs/TESTING.md](docs/TESTING.md) has the approach, the manual checks and the log of bugs found and fixed.

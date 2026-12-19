@@ -29,66 +29,64 @@ interface IncidentFiltersProps {
 /** Every choice applies at once, except the search, which waits for Enter or its button. */
 export function IncidentFilters({ params, onChange, onClear }: IncidentFiltersProps) {
   return (
-    <section
-      aria-label="Filters"
-      className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5"
-    >
-      <form
-        // A new key when the address changes (Back, "Clear filters") puts its text in the box.
-        key={params.q}
-        role="search"
-        onSubmit={(event) => {
-          event.preventDefault();
-          const text = new FormData(event.currentTarget).get('q');
-          onChange({ q: typeof text === 'string' ? text.trim() : '' });
-        }}
-        className="flex items-end gap-2"
-      >
-        <div className="min-w-0 flex-1">
-          <TextField
-            label="Search"
-            type="search"
-            name="q"
-            defaultValue={params.q}
-            maxLength={100}
-            placeholder="Words in the title, or INC-42"
+    <section aria-label="Filters" className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
+        <form
+          // A new key when the address changes (Back, "Clear filters") puts its text in the box.
+          key={params.q}
+          role="search"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const text = new FormData(event.currentTarget).get('q');
+            onChange({ q: typeof text === 'string' ? text.trim() : '' });
+          }}
+          className="flex w-full items-end gap-2 md:w-auto md:flex-1"
+        >
+          <div className="min-w-0 flex-1">
+            <TextField
+              label="Search"
+              type="search"
+              name="q"
+              defaultValue={params.q}
+              maxLength={100}
+              placeholder="Words in the title, or INC-42"
+            />
+          </div>
+          <Button type="submit" variant="secondary">
+            Search
+          </Button>
+        </form>
+        <div className="flex w-full gap-4 *:min-w-0 *:flex-1 md:w-auto">
+          <ServiceFilter service={params.service} onChange={(service) => onChange({ service })} />
+          <SelectField
+            label="Sort by"
+            options={SORT_OPTIONS}
+            value={params.sort}
+            onChange={(event) => {
+              const sort = SORT_OPTIONS.find(({ value }) => value === event.target.value)?.value;
+              if (sort) onChange({ sort });
+            }}
           />
         </div>
-        <Button type="submit" variant="secondary">
-          Search
-        </Button>
-      </form>
+      </div>
 
-      <div className="flex flex-wrap gap-x-8 gap-y-4">
-        <CheckboxGroup
+      <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
+        <ToggleGroup
           legend="Status"
           options={INCIDENT_STATUSES}
           labelOf={(status) => STATUS[status].label}
           selected={params.status}
           onChange={(status) => onChange({ status })}
         />
-        <CheckboxGroup
+        <ToggleGroup
           legend="Severity"
           options={SEVERITIES}
           labelOf={(severity) => SEVERITY[severity].label}
           selected={params.severity}
           onChange={(severity) => onChange({ severity })}
         />
-      </div>
-
-      <div className="flex flex-wrap items-end gap-4">
-        <ServiceFilter service={params.service} onChange={(service) => onChange({ service })} />
-        <SelectField
-          label="Sort by"
-          options={SORT_OPTIONS}
-          value={params.sort}
-          onChange={(event) => {
-            const sort = SORT_OPTIONS.find(({ value }) => value === event.target.value)?.value;
-            if (sort) onChange({ sort });
-          }}
-        />
         {hasFilters(params) && (
-          <Button variant="secondary" onClick={onClear}>
+          <Button variant="quiet" onClick={onClear}>
             Clear filters
           </Button>
         )}
@@ -97,7 +95,8 @@ export function IncidentFilters({ params, onChange, onClear }: IncidentFiltersPr
   );
 }
 
-function CheckboxGroup<T extends string>({
+/** Checkboxes drawn as one strip of buttons: any number of them can be on. */
+function ToggleGroup<T extends string>({
   legend,
   options,
   labelOf,
@@ -112,12 +111,12 @@ function CheckboxGroup<T extends string>({
 }) {
   return (
     <fieldset>
-      <legend className="text-sm font-medium text-slate-800">{legend}</legend>
-      <div className="mt-1 flex flex-wrap gap-2">
+      <legend className="mb-1 font-medium">{legend}</legend>
+      <div className="flex flex-wrap pt-px pl-px">
         {options.map((option) => (
           <label
             key={option}
-            className="flex cursor-pointer items-center gap-2 rounded-md border border-slate-300 px-3 py-1.5 text-sm has-checked:border-slate-900 has-checked:bg-slate-50"
+            className="relative -mt-px -ml-px flex min-h-9 cursor-pointer items-center border border-edge px-2 text-[0.8125rem] hover:bg-wash sm:px-3 sm:text-sm has-checked:z-1 has-checked:border-ink has-checked:bg-ink has-checked:text-white has-focus-visible:z-2 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent pointer-coarse:min-h-11"
           >
             <input
               type="checkbox"
@@ -129,7 +128,7 @@ function CheckboxGroup<T extends string>({
                   ),
                 )
               }
-              className="size-4 accent-slate-900"
+              className="sr-only"
             />
             {labelOf(option)}
           </label>

@@ -19,7 +19,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-4 px-4">
         {toast && (
-          <p className="mx-auto w-fit rounded-md bg-slate-900 px-4 py-2 text-sm text-white shadow-lg">
+          <p className="mx-auto w-fit rounded-sm bg-ink px-4 py-2 text-sm text-white shadow-lg">
             {toast.message}
           </p>
         )}

@@ -44,7 +44,7 @@ export function DeleteServiceDialog({
     <Dialog title={`Delete ${service.name}?`} onClose={onClose}>
       <div className="flex flex-col gap-4">
         {error && <ErrorAlert error={toApiError(error)} />}
-        <p className="text-sm text-slate-700">
+        <p className="text-sm text-muted">
           {isInUse
             ? 'Archiving hides it from new incidents and from the status page. Past incidents keep it, and you can restore it later.'
             : 'This can’t be undone.'}

@@ -1,12 +1,14 @@
 import type { ComponentProps } from 'react';
 import { cn } from '../../lib/cn';
 
-type Variant = 'primary' | 'secondary' | 'danger';
+type Variant = 'primary' | 'secondary' | 'danger' | 'quiet';
 
 const VARIANTS: Record<Variant, string> = {
-  primary: 'bg-slate-900 text-white hover:bg-slate-700',
-  secondary: 'border border-slate-300 bg-white text-slate-900 hover:bg-slate-100',
-  danger: 'bg-red-700 text-white hover:bg-red-800',
+  primary: 'bg-ink px-3 text-white hover:bg-ink/85',
+  secondary: 'border border-edge bg-white px-3 text-ink hover:bg-wash',
+  danger: 'bg-sev1 px-3 text-white hover:bg-sev1/85',
+  // For actions repeated on every row, where a border around each would be all you see.
+  quiet: 'text-accent underline-offset-2 hover:underline',
 };
 
 interface ButtonProps extends ComponentProps<'button'> {
@@ -32,8 +34,8 @@ export function Button({
       disabled={disabled || isPending}
       aria-busy={isPending || undefined}
       className={cn(
-        'inline-flex items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium',
-        'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900',
+        'inline-flex min-h-9 items-center justify-center gap-2 rounded-sm text-sm font-medium',
+        'cursor-pointer pointer-coarse:min-h-11',
         'disabled:cursor-not-allowed disabled:opacity-60',
         VARIANTS[variant],
         className,

@@ -2,16 +2,16 @@ import { useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
 import { ApiError, toApiError } from '../../api/http';
 import type { Incident } from '../../api/incidents';
-import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { ErrorAlert } from '../../components/ui/ErrorAlert';
 import { ErrorState } from '../../components/ui/ErrorState';
+import { SeverityTag } from '../../components/ui/SeverityTag';
 import { Skeleton } from '../../components/ui/Skeleton';
+import { StatusMark } from '../../components/ui/StatusMark';
 import { TimeAgo } from '../../components/ui/TimeAgo';
 import { useToast } from '../../components/ui/toast-context';
 import { formatDateTime, formatDuration, formatIncidentNumber } from '../../lib/format';
-import { SEVERITY, STATUS } from '../../lib/labels';
 import { useNow } from '../../lib/useNow';
 import { usePageTitle } from '../../lib/usePageTitle';
 import { EditIncidentDialog } from './components/EditIncidentDialog';
@@ -59,54 +59,56 @@ function IncidentDetails({ incident }: { incident: Incident }) {
   return (
     <div className="flex flex-col gap-8">
       <header className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="font-mono text-sm text-slate-600">
-            {formatIncidentNumber(incident.number)}
-          </span>
-          <Badge look={SEVERITY[incident.severity]} />
-          <Badge look={STATUS[incident.status]} />
-        </div>
-        <h1 className="text-2xl font-semibold tracking-tight wrap-anywhere">{incident.title}</h1>
-        <p className="text-sm text-slate-600">
-          Affects {incident.services.map((service) => service.name).join(', ')}
+        <p className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <SeverityTag severity={incident.severity} />
+          <span className="font-mono text-muted">{formatIncidentNumber(incident.number)}</span>
+          <StatusMark status={incident.status} />
         </p>
-        <div className="flex flex-wrap gap-2">
-          {isOpen && !incident.acknowledgedAt && (
-            <Button
-              onClick={() =>
-                acknowledge.mutate(undefined, { onSuccess: () => showToast('Acknowledged') })
-              }
-              isPending={acknowledge.isPending}
-              pendingLabel="Acknowledging…"
-            >
-              Acknowledge
+        <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4">
+          <div className="min-w-0 flex-1 basis-80">
+            <h1 className="text-2xl font-semibold wrap-anywhere">{incident.title}</h1>
+            <p className="mt-1 text-muted">
+              Affects {incident.services.map((service) => service.name).join(', ')}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {isOpen && !incident.acknowledgedAt && (
+              <Button
+                onClick={() =>
+                  acknowledge.mutate(undefined, { onSuccess: () => showToast('Acknowledged') })
+                }
+                isPending={acknowledge.isPending}
+                pendingLabel="Acknowledging…"
+              >
+                Acknowledge
+              </Button>
+            )}
+            <Button variant="secondary" onClick={() => setIsEditing(true)}>
+              Edit
             </Button>
-          )}
-          <Button variant="secondary" onClick={() => setIsEditing(true)}>
-            Edit
-          </Button>
+          </div>
         </div>
         {acknowledge.error && <ErrorAlert error={toApiError(acknowledge.error)} />}
       </header>
 
-      <div className="grid gap-8 lg:grid-cols-[1fr_18rem]">
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_16rem] lg:gap-14">
         <div className="flex min-w-0 flex-col gap-8">
           {incident.description && (
             <section aria-labelledby="description">
-              <h2 id="description" className="text-lg font-semibold tracking-tight">
+              <h2 id="description" className="text-base font-semibold">
                 Description
               </h2>
-              <p className="mt-2 text-sm wrap-anywhere whitespace-pre-wrap">
+              <p className="mt-2 max-w-prose wrap-anywhere whitespace-pre-wrap">
                 {incident.description}
               </p>
             </section>
           )}
           <section aria-labelledby="timeline" className="flex flex-col gap-5">
-            <h2 id="timeline" className="text-lg font-semibold tracking-tight">
+            <h2 id="timeline" className="text-base font-semibold">
               Timeline
             </h2>
             <NoteForm incidentId={incident.id} />
-            <Timeline entries={incident.timeline} />
+            <Timeline entries={incident.timeline} startedAt={incident.startedAt} />
           </section>
         </div>
         <Facts incident={incident} />
@@ -125,7 +127,7 @@ function Facts({ incident }: { incident: Incident }) {
 
   return (
     <aside aria-label="Key facts">
-      <dl className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5 text-sm">
+      <dl className="divide-y divide-line border-y border-line">
         <Fact term="Duration">
           {incident.resolvedAt
             ? `Resolved in ${sinceStart(incident.resolvedAt)}`
@@ -151,9 +153,9 @@ function Facts({ incident }: { incident: Incident }) {
 
 function Fact({ term, children }: { term: string; children: ReactNode }) {
   return (
-    <div>
-      <dt className="text-xs font-medium text-slate-500">{term}</dt>
-      <dd className="mt-0.5 wrap-anywhere">{children}</dd>
+    <div className="py-2.5">
+      <dt className="text-xs text-muted">{term}</dt>
+      <dd className="wrap-anywhere">{children}</dd>
     </div>
   );
 }

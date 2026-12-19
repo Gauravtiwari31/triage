@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 export function FullPageStatus({ children }: { children: ReactNode }) {
   return (
     <main className="flex min-h-screen items-center justify-center px-4" aria-live="polite">
-      <div className="flex max-w-sm flex-col items-center gap-3 text-center text-sm text-slate-600">
+      <div className="flex max-w-sm flex-col items-center gap-3 text-center text-sm text-muted">
         {children}
       </div>
     </main>

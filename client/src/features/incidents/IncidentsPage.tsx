@@ -3,6 +3,7 @@ import type { ListIncidentsParams } from '../../api/incidents';
 import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { ErrorState } from '../../components/ui/ErrorState';
+import { PageHeader } from '../../components/ui/PageHeader';
 import { Pagination } from '../../components/ui/Pagination';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { cn } from '../../lib/cn';
@@ -26,12 +27,7 @@ export function IncidentsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">Incidents</h1>
-        <p className="mt-1 text-slate-600">
-          Everything that broke, and what is still being worked on.
-        </p>
-      </header>
+      <PageHeader title="Incidents" />
 
       <IncidentFilters params={params} onChange={change} onClear={clear} />
 
@@ -49,7 +45,7 @@ export function IncidentsPage() {
           aria-busy={incidents.isPlaceholderData}
           className={cn('flex flex-col gap-4', incidents.isPlaceholderData && 'opacity-60')}
         >
-          <p role="status" className="text-sm text-slate-600">
+          <p role="status" className="text-muted">
             {incidents.data.meta.total === 1
               ? '1 incident'
               : `${incidents.data.meta.total} incidents`}
