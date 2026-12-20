@@ -272,7 +272,8 @@ An incident as `GET /incidents/:id` returns it:
   `note` or `reopened`. `from`, `to` and `message` appear on the types that have them.
 - `timeline[].visibility` decides what the public status page may show. Entries written by a
   transition (`status_change`, `reopened`) are `public`, because their message is the public
-  update. Everything else, notes included, is `internal`.
+  update, unless the incident is a SEV4 at that moment: then they are `internal`, and stay so if
+  the severity is raised later. Everything else, notes included, is `internal`.
 - `version` goes up by one on every write. Writes that change state must send it back as
   `expectedVersion` (see below).
 - An entry's `authorName` is copied when the entry is written, so the history reads the same even
@@ -356,7 +357,8 @@ Edits an incident. Body: `expectedVersion` plus any of `title`, `description`, `
 ### POST /incidents/:id/transitions — Live
 
 Moves the incident to another status. Body: `expectedVersion`, `to`, and `message` (3–2000
-characters). The message is public: it appears on the status page.
+characters). The message is public: it appears on the status page. On a SEV4, which is never on that
+page, the message stays internal.
 
 - Allowed moves are in the lifecycle table in REQUIREMENTS.md §6: any open status to any other
   status, and `resolved` only back to `investigating`, which counts as a reopen.

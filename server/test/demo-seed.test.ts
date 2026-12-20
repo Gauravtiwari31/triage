@@ -111,10 +111,15 @@ describe('demo seed', () => {
     const numbersWhere = (broken: (incident: (typeof incidents)[number]) => boolean) =>
       incidents.filter(broken).map((incident) => incident.number);
 
-    // Only transition messages are public: a note on the status page would be a leak.
+    // Only transition messages are public, and only on an incident the page shows: a note there
+    // would be a leak, and so would a SEV4's message, which the team wrote for itself (BUG-09).
+    // Written out by hand, so the test shares no logic with the code it checks.
     expect(
-      numbersWhere(({ timeline }) =>
-        timeline.some((e) => (e.type === 'status_change') !== (e.visibility === 'public')),
+      numbersWhere(({ timeline, severity }) =>
+        timeline.some(
+          (e) =>
+            (e.type === 'status_change' && severity !== 'SEV4') !== (e.visibility === 'public'),
+        ),
       ),
     ).toEqual([]);
     expect(

@@ -19,6 +19,16 @@ export function isOpen(status: Status): boolean {
 }
 
 /**
+ * Whether an incident at this severity can reach the public status page. The same rule as the
+ * IMPACT table in ../status/status.rules.ts, which maps SEV4 to no impact at all: keep the two
+ * in step. A transition message is only a public update when the incident itself is public, so
+ * this decides the visibility of the entry at the moment it is written (BUG-09).
+ */
+export function isPublicSeverity(severity: Severity): boolean {
+  return severity !== 'SEV4';
+}
+
+/**
  * An open incident can move to any other status. A resolved one can only be reopened, which
  * moves it back to investigating. Staying put is never a transition.
  */
@@ -35,7 +45,7 @@ export interface TransitionChange {
 }
 
 export function planTransition(
-  incident: Pick<Incident, 'status' | 'acknowledgedAt'>,
+  incident: Pick<Incident, 'status' | 'acknowledgedAt' | 'severity'>,
   to: Status,
   message: string,
   actor: Actor,
@@ -63,13 +73,15 @@ export function planTransition(
   return {
     set,
     isReopen,
-    // Transition messages are the public updates on the status page.
+    // Transition messages are the public updates on the status page — except on a SEV4, which
+    // never reaches it, so the message stays between the responders. Settled here rather than
+    // when the page is built: raising the severity later must not publish it after the fact.
     entry: {
       type: isReopen ? 'reopened' : 'status_change',
       from,
       to,
       message,
-      visibility: 'public',
+      visibility: isPublicSeverity(incident.severity) ? 'public' : 'internal',
       ...by(actor, now),
     },
   };

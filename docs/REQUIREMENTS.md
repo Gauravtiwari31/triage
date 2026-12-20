@@ -150,7 +150,7 @@ stateDiagram-v2
 **Transitions and actions**
 
 - No self-transitions. _Resolved_ is terminal except for **reopen → investigating**.
-- Every transition needs a `message` of 3–2000 chars. **Transition messages are public** (they show on the status page). **Notes are internal.**
+- Every transition needs a `message` of 3–2000 chars. **Transition messages are public** (they show on the status page), except on a SEV4, where they are internal and stay internal if the severity is raised later. **Notes are internal.**
 - **Resolve** sets `resolvedAt = now`, using the server clock; the client can't set it. If the incident was never acknowledged, it sets `acknowledgedAt = now` too.
 - **Reopen** clears `resolvedAt`, increments `reopenCount`, and adds a `reopened` timeline entry.
 - **Acknowledge** works only while the incident is open. The first one sets `acknowledgedAt`, and sets `commander` if it's empty. A repeat returns `200` and changes nothing (idempotent).
