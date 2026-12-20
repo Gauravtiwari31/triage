@@ -29,7 +29,8 @@ export function createApp({
 }: AppOptions): Express {
   const app = express();
 
-  // The order of these middleware is deliberate; see docs/ARCHITECTURE.md.
+  // The order of these middleware is deliberate: headers and the request ID come first, so every
+  // response and log line has them, and the error handler comes last, so it catches everything.
   if (trustProxy) {
     app.set('trust proxy', 1);
   }
