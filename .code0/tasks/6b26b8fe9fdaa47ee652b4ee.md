@@ -7,7 +7,7 @@ Repositories: gauravtiwari31/triage
 
 - [x] Add the transition call and its hook to the client
 - [x] Add ChangeStatusDialog
-- [ ] Put a Change status button on the incident page
+- [x] Put a Change status button on the incident page
 - [ ] Cover the dialog in IncidentPage.test.tsx
 
 ---
