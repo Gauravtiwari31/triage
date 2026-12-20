@@ -213,8 +213,12 @@ Each task followed the same steps:
 
 1. Ask for a plan, not for code.
 2. Read the plan against the contract, and correct it.
-3. Approve it, and let Code0 build it as one commit per step.
+3. Approve it, and let Code0 build it step by step.
 4. Run the tests and read the diff.
+
+The sessions for tasks 1 and 3 ended early, so what was left of them, including some of the commits, was done without Code0.
+
+Code0 was used for the three tasks below. For the rest of the project I also used another AI assistant, Claude Code.
 
 ## 9. Code0 tasks during development
 
