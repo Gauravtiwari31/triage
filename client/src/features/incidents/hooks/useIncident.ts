@@ -5,8 +5,10 @@ import {
   declareIncident,
   editIncident,
   getIncident,
+  transitionIncident,
   type EditIncidentInput,
   type Incident,
+  type TransitionIncidentInput,
 } from '../../../api/incidents';
 import { queryKeys } from '../../../lib/query-keys';
 
@@ -51,6 +53,13 @@ export function useDeclareIncident() {
 export function useEditIncident(id: string) {
   return useMutation({
     mutationFn: (input: EditIncidentInput) => editIncident(id, input),
+    onSuccess: useStoreIncident(),
+  });
+}
+
+export function useTransitionIncident(id: string) {
+  return useMutation({
+    mutationFn: (input: TransitionIncidentInput) => transitionIncident(id, input),
     onSuccess: useStoreIncident(),
   });
 }
