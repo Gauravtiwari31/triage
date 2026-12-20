@@ -360,6 +360,37 @@ describe('incident page', () => {
       });
     });
 
+    it('on a conflict from a note alone says so, keeps the choice and sends again (BUG-10)', async () => {
+      mockedTransition.mockRejectedValueOnce(
+        new ApiError(409, 'VERSION_CONFLICT', 'It changed.', [], 'req-9'),
+      );
+      const dialog = await openDialog();
+      const select = within(dialog).getByLabelText('Status');
+      await userEvent.selectOptions(select, 'identified');
+      await userEvent.type(within(dialog).getByLabelText('Message'), 'A bad deploy, rolling back');
+
+      // Meanwhile a teammate only adds a note: the version moves on, the status does not.
+      mockedGet.mockResolvedValue(makeIncident({ timeline: [declared, note], version: 5 }));
+      await send(dialog);
+
+      const alert = await within(dialog).findByRole('alert');
+      expect(alert).toHaveTextContent('Someone else updated this incident while you were writing.');
+      expect(alert).not.toHaveTextContent(/moved/i);
+      // Nothing moved, so the same moves are on offer and the choice already made still stands.
+      expect(select).toHaveValue('identified');
+      expect(within(dialog).getByLabelText('Message')).toHaveValue('A bad deploy, rolling back');
+
+      mockedTransition.mockResolvedValue(makeIncident({ status: 'identified', version: 6 }));
+      await send(dialog);
+
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      expect(mockedTransition).toHaveBeenLastCalledWith(incident.id, {
+        expectedVersion: 5,
+        to: 'identified',
+        message: 'A bad deploy, rolling back',
+      });
+    });
+
     it('shows the server’s reason when it refuses the move', async () => {
       mockedTransition.mockRejectedValue(
         new ApiError(409, 'INVALID_TRANSITION', 'The incident is already identified.', [], 'req-3'),

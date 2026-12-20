@@ -73,9 +73,11 @@ export function ChangeStatusDialog({
   const transition = useTransitionIncident(incident.id);
   const reloadIncident = useReloadIncident(incident.id);
   const showToast = useToast();
-  // The version this form was filled in against. The page behind keeps refreshing; this must not,
-  // or a teammate's change would be overwritten without anyone being told.
-  const [version, setVersion] = useState(incident.version);
+  // The version and status this form was filled in against. The page behind keeps refreshing;
+  // this must not, or a teammate's change would be overwritten without anyone being told. The
+  // status is held with it because a conflict alone does not say the incident moved: any write
+  // raises the version, a note included (BUG-10).
+  const [base, setBase] = useState({ version: incident.version, status: incident.status });
   const [formError, setFormError] = useState<Pick<ApiError, 'message' | 'requestId'> | null>(null);
   const form = useForm<ChangeStatusFields, unknown, ChangeStatusValues>({
     resolver: zodResolver(changeStatusFormSchema),
@@ -83,14 +85,22 @@ export function ChangeStatusDialog({
   });
   const { errors } = form.formState;
 
-  /** Takes in where the incident has moved to, and keeps the message already written. */
+  /** Takes in whatever changed, and keeps the message already written. */
   const catchUp = async (conflict: ApiError) => {
     const latest = await reloadIncident();
-    setVersion(latest.version);
-    // The legal moves changed with it, so the choice starts over; what was typed stays.
-    form.reset({ to: defaultTo(latest.status), message: form.getValues('message') });
+    const hasMoved = latest.status !== base.status;
+    setBase({ version: latest.version, status: latest.status });
+    // Only a move changes which moves are legal, so only a move restarts the choice. After a note
+    // or a severity change the chosen status is as valid as it was, and throwing it away would
+    // make the person pick it again for nothing. What was typed stays either way.
+    form.reset({
+      to: hasMoved ? defaultTo(latest.status) : form.getValues('to'),
+      message: form.getValues('message'),
+    });
     setFormError({
-      message: `Someone else moved this incident to ${STATUS[latest.status].label} while you were writing. Your message is still here: choose where it goes now and send again.`,
+      message: hasMoved
+        ? `Someone else moved this incident to ${STATUS[latest.status].label} while you were writing. Your message is still here: choose where it goes now and send again.`
+        : `Someone else updated this incident while you were writing. It is still ${STATUS[latest.status].label}, so your choice and message are here: send again.`,
       requestId: conflict.requestId,
     });
   };
@@ -98,7 +108,7 @@ export function ChangeStatusDialog({
   const onSubmit = form.handleSubmit((values) => {
     setFormError(null);
     transition.mutate(
-      { expectedVersion: version, to: values.to, message: values.message },
+      { expectedVersion: base.version, to: values.to, message: values.message },
       {
         onSuccess: () => {
           showToast(`Status changed to ${STATUS[values.to].label}`);

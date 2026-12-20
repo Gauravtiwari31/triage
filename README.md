@@ -42,6 +42,7 @@ It has three kinds of users:
 
 - Declare one with a title, a severity (SEV1 to SEV4), the affected services and an optional earlier start time.
 - Acknowledge it, which records the response time and makes you the commander.
+- Change its status with a message for customers, resolve it, and reopen it if the problem comes back. Only the moves that make sense are offered.
 - Edit it, and add internal notes.
 - Read everything that happened in the timeline, with who did it and when.
 - Filter the list by status, severity and service, search by words or by number (`INC-42`), sort it and page through it. The filters are in the address, so a link shows a teammate the same list.
@@ -192,6 +193,10 @@ These work only on your machine. The first run downloads MongoDB (about 880 MB) 
 | ------------------------------------------------------------------ | ---------------------------------------------------------- |
 | ![An incident with its timeline](docs/screenshots/04-incident.png) | ![Public status page](docs/screenshots/05-status-page.png) |
 
+Changing the status, with a message for customers:
+
+![Change status dialog](docs/screenshots/08-change-status.png)
+
 | Declaring, with the errors on their fields                                 | Services, as an admin                             |
 | -------------------------------------------------------------------------- | ------------------------------------------------- |
 | ![Declare form showing errors](docs/screenshots/03-declare-validation.png) | ![Service list](docs/screenshots/06-services.png) |
@@ -213,19 +218,42 @@ Each task followed the same steps:
 
 ## 9. Code0 tasks during development
 
-| Task                                                                        | Code0 feature | How it helped                                                                                                                        | What was checked                                                                                                                                                                                                                | Outcome                                                                                 |
-| --------------------------------------------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| API creation: `GET /incidents` with filters, search, sorting and pagination | Plans & Tasks | Planned it from the contract, reused the existing search and validation helpers, and caught that `INC-0042` must also find number 42 | The plan said the existing indexes covered the default sort. They did not: with 2,000 incidents the database read all 2,000 to return 20. The index was changed, and test INC-23 now proves that a page reads only its own rows | Endpoint with 28 API tests. [The plan, before the correction](docs/code0/A2-1-plan.png) |
+### Task 1. API creation: the incident list
+
+`GET /incidents` with filters, search, sorting and pages ([PR #7](https://github.com/Gauravtiwari31/triage/pull/7)).
+
+- **How Code0 helped:** it planned the endpoint from the contract in docs/API.md and reused the existing search and validation helpers. It also noticed that the interface shows numbers as `INC-0042`, so a search for that has to find number 42.
+- **Corrected before approving:** the plan said the existing indexes covered the default sort. They didn't, because the sort has two fields and no index had both.
+- **Verified independently:** with 2,000 incidents, the database read all 2,000 to return 20. With the corrected index it reads 20. Test INC-23 checks this with `explain()`.
+- **Final outcome:** the endpoint and 28 API tests. [The first plan](docs/code0/A2-1-plan.png).
+
+### Task 2. Component development: changing an incident's status
+
+A dialog on the incident page ([PR #10](https://github.com/Gauravtiwari31/triage/pull/10)).
+
+- **How Code0 helped:** it traced the feature through the interface, the API and the model, and showed that only the client part was missing. Then it built the dialog on the pattern of the edit dialog.
+- **Corrected before approving:** the first plan chose a status in advance, which could be a step backwards that customers would see. Now you have to choose one. The hint for SEV4 incidents was also wrong, because customers never see those.
+- **Verified independently:** in the browser, moving, resolving and reopening an incident, reading the message as a customer, and a teammate changing the same incident at the same time.
+- **Final outcome:** the dialog and 11 tests. [The plan](docs/code0/A4-1-plan.png), [the test run](docs/code0/A4-3-verify.png).
+
+### Task 3. Debugging: a team-only message that became public
+
+Two bugs found while trying out the new dialog ([PR #11](https://github.com/Gauravtiwari31/triage/pull/11)).
+
+- **How Code0 helped:** it found the cause of both. Every status message was stored as public, even on a SEV4 incident that customers never see, so raising the severity later published it. And the dialog took any conflict to mean that the incident had moved, even when a teammate had only added a note. It wrote a failing test for each before the fix, and found the same mistake in the demo data.
+- **Decided:** to fix it where the message is stored, not to hide it on the page. Older messages stay as they are, because nothing records what the severity was when they were written.
+- **Verified independently:** the steps that showed each bug were repeated after the fix. The agent's usage limit ended the session before the documentation step, so that part was written without Code0.
+- **Final outcome:** both fixed, with 7 new tests. They are BUG-09 and BUG-10 in the [bug log](docs/TESTING.md#bug-log). [The plan](docs/code0/A5-1-plan.png).
 
 ## Testing
 
 | Level      | Tool                                 | Tests |
 | ---------- | ------------------------------------ | ----- |
-| API, rules | Vitest, Supertest, in-memory MongoDB | 248   |
-| Interface  | Vitest, Testing Library              | 82    |
+| API, rules | Vitest, Supertest, in-memory MongoDB | 254   |
+| Interface  | Vitest, Testing Library              | 94    |
 | End to end | Playwright, on the production build  | 1     |
 
-Server coverage is 97.7% of statements and 93.8% of branches. [docs/TESTING.md](docs/TESTING.md) has the approach, the manual checks and the log of bugs found and fixed.
+Server coverage is 97.7% of statements and 93.9% of branches. [docs/TESTING.md](docs/TESTING.md) has the approach, the manual checks and the log of bugs found and fixed.
 
 ## API overview
 
@@ -233,8 +261,8 @@ The API lives under `/api/v1`. Answers are `{ "data": … }`, lists add `"meta"`
 
 ## Known limitations
 
-- **No button to change an incident's status yet.** Moving it to identified, monitoring or resolved, and reopening it, works through the API only (`POST /incidents/:id/transitions`).
 - **No metrics yet.** The times to acknowledge and to resolve are recorded, but the dashboard doesn't show averages or trends.
+- Status messages written on a SEV4 incident before BUG-09 was fixed are still stored as public (see [docs/TESTING.md](docs/TESTING.md#bug-log)).
 - One organisation per installation, and no alerts by email, SMS or chat.
 - Signing out clears the cookie, but a stolen session can't be cancelled before it expires (24 hours).
 - No email verification and no password reset.

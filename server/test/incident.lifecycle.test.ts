@@ -9,7 +9,7 @@ import {
   planTransition,
   type Actor,
 } from '../src/modules/incidents/incident.lifecycle.js';
-import type { Status } from '../src/modules/incidents/incident.model.js';
+import type { Severity, Status } from '../src/modules/incidents/incident.model.js';
 
 const NOW = new Date('2026-12-13T10:00:00.000Z');
 const EARLIER = new Date('2026-12-13T09:30:00.000Z');
@@ -57,7 +57,7 @@ describe('incident lifecycle', () => {
   describe('planTransition', () => {
     it('records a move as a public status_change entry by the actor', () => {
       const change = planTransition(
-        { status: 'investigating', acknowledgedAt: EARLIER },
+        { status: 'investigating', acknowledgedAt: EARLIER, severity: 'SEV2' },
         'identified',
         'Found it: a bad deploy.',
         ACTOR,
@@ -82,7 +82,7 @@ describe('incident lifecycle', () => {
 
     it('leaves acknowledgedAt alone on a move that is not a resolve', () => {
       const change = planTransition(
-        { status: 'investigating', acknowledgedAt: null },
+        { status: 'investigating', acknowledgedAt: null, severity: 'SEV2' },
         'identified',
         'Found it.',
         ACTOR,
@@ -94,7 +94,7 @@ describe('incident lifecycle', () => {
 
     it('treats going back to investigating from an open status as a plain move, not a reopen', () => {
       const change = planTransition(
-        { status: 'monitoring', acknowledgedAt: EARLIER },
+        { status: 'monitoring', acknowledgedAt: EARLIER, severity: 'SEV2' },
         'investigating',
         'The fix did not hold.',
         ACTOR,
@@ -108,7 +108,7 @@ describe('incident lifecycle', () => {
 
     it('sets resolvedAt on resolve and keeps an earlier acknowledgedAt', () => {
       const change = planTransition(
-        { status: 'monitoring', acknowledgedAt: EARLIER },
+        { status: 'monitoring', acknowledgedAt: EARLIER, severity: 'SEV2' },
         'resolved',
         'Error rates are back to normal.',
         ACTOR,
@@ -125,7 +125,7 @@ describe('incident lifecycle', () => {
 
     it('also sets acknowledgedAt when resolving an incident nobody acknowledged', () => {
       const change = planTransition(
-        { status: 'investigating', acknowledgedAt: null },
+        { status: 'investigating', acknowledgedAt: null, severity: 'SEV2' },
         'resolved',
         'False alarm.',
         ACTOR,
@@ -137,7 +137,7 @@ describe('incident lifecycle', () => {
 
     it('reopens a resolved incident: clears resolvedAt and writes a public reopened entry', () => {
       const change = planTransition(
-        { status: 'resolved', acknowledgedAt: EARLIER },
+        { status: 'resolved', acknowledgedAt: EARLIER, severity: 'SEV2' },
         'investigating',
         'The errors are back.',
         ACTOR,
@@ -159,7 +159,7 @@ describe('incident lifecycle', () => {
       expect(
         conflictCode(() =>
           planTransition(
-            { status: 'resolved', acknowledgedAt: EARLIER },
+            { status: 'resolved', acknowledgedAt: EARLIER, severity: 'SEV2' },
             'monitoring',
             'x',
             ACTOR,
@@ -170,7 +170,7 @@ describe('incident lifecycle', () => {
       expect(
         conflictCode(() =>
           planTransition(
-            { status: 'identified', acknowledgedAt: EARLIER },
+            { status: 'identified', acknowledgedAt: EARLIER, severity: 'SEV2' },
             'identified',
             'x',
             ACTOR,
@@ -178,6 +178,40 @@ describe('incident lifecycle', () => {
           ),
         ),
       ).toBe('INVALID_TRANSITION');
+    });
+
+    // BUG-09: an entry's visibility is settled when it is written. A SEV4 never reaches the status
+    // page, so a message written on one is team-only, and must stay team-only even after someone
+    // raises the severity. The same rule as the IMPACT table in status.rules.ts.
+    describe('BUG-09: visibility follows the severity', () => {
+      const atSeverity = (severity: Severity, status: Status = 'investigating') => ({
+        status,
+        acknowledgedAt: EARLIER,
+        severity,
+      });
+
+      it.each([
+        ['SEV1', 'public'],
+        ['SEV2', 'public'],
+        ['SEV3', 'public'],
+        ['SEV4', 'internal'],
+      ] as const)('writes a %s transition message as %s', (severity, visibility) => {
+        const change = planTransition(atSeverity(severity), 'identified', 'Found it.', ACTOR, NOW);
+
+        expect(change.entry.visibility).toBe(visibility);
+      });
+
+      it('writes a SEV4 reopen as internal too', () => {
+        const change = planTransition(
+          atSeverity('SEV4', 'resolved'),
+          'investigating',
+          'The errors are back.',
+          ACTOR,
+          NOW,
+        );
+
+        expect(change.entry).toMatchObject({ type: 'reopened', visibility: 'internal' });
+      });
     });
   });
 

@@ -1,11 +1,20 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { DEMO_DEV_PASSWORDS, DEMO_USERS } from '../server/scripts/demo-seed.js';
 
 // The two workflows that matter most (docs/REQUIREMENTS.md, W1 and W2), through the real app:
 // a responder handles an incident, and a customer with no account sees only what is public.
 
 const TITLE = 'Order emails are not being sent';
+const UPDATE = 'The mail provider has a stuck queue. We are switching to the backup.';
 const NOTE = 'Provider says their queue is stuck, do not tell customers yet';
+
+async function changeStatus(page: Page, status: string, message: string) {
+  await page.getByRole('button', { name: 'Change status' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Change status' });
+  await dialog.getByLabel('Status').selectOption(status);
+  await dialog.getByLabel('Message').fill(message);
+  await dialog.getByRole('button', { name: 'Change status' }).click();
+}
 
 test('a responder declares an incident and customers see it on the status page', async ({
   page,
@@ -44,6 +53,11 @@ test('a responder declares an incident and customers see it on the status page',
     await expect(page.getByRole('listitem').filter({ hasText: NOTE })).toBeVisible();
   });
 
+  await test.step('change the status, with a message for customers', async () => {
+    await changeStatus(page, 'Identified', UPDATE);
+    await expect(page.getByText('Status changed to Identified')).toBeVisible();
+  });
+
   await test.step('find it in the list by its number', async () => {
     await page.getByRole('link', { name: 'Incidents', exact: true }).click();
     await page.getByLabel('Search').fill('INC-41');
@@ -53,18 +67,31 @@ test('a responder declares an incident and customers see it on the status page',
     await expect(page).toHaveURL('/incidents?q=INC-41');
   });
 
-  await test.step('a customer sees the outage, and nothing internal', async () => {
-    // A new browser context has no session cookie, like someone who never signed in.
-    const customer = await browser.newContext();
-    const statusPage = await customer.newPage();
+  // A new browser context has no session cookie, like someone who never signed in.
+  const customer = await browser.newContext();
+  const statusPage = await customer.newPage();
+
+  await test.step('a customer sees the outage and the message, and nothing internal', async () => {
     await statusPage.goto('/status');
 
     await expect(statusPage.getByRole('heading', { name: TITLE })).toBeVisible();
     await expect(
       statusPage.getByRole('listitem').filter({ hasText: 'Notifications' }).last(),
     ).toContainText('Partial outage');
+    await expect(statusPage.getByText(UPDATE)).toBeVisible();
     await expect(statusPage.locator('body')).not.toContainText(NOTE);
     await expect(statusPage.locator('body')).not.toContainText(DEMO_USERS.responder.name);
-    await customer.close();
   });
+
+  await test.step('once it is resolved, it leaves the status page', async () => {
+    await page.getByRole('link', { name: TITLE }).click();
+    await changeStatus(page, 'Resolved', 'Emails are going out again.');
+    await expect(page.getByText('Status changed to Resolved')).toBeVisible();
+
+    await statusPage.reload();
+    await expect(statusPage.getByRole('heading', { name: 'Services' })).toBeVisible();
+    await expect(statusPage.getByRole('heading', { name: TITLE })).toBeHidden();
+  });
+
+  await customer.close();
 });

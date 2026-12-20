@@ -98,4 +98,28 @@ describe('GET /public/status', () => {
     }
     expect(res.text).not.toContain('gateway vendor');
   });
+
+  it('STS-04: never publishes a message written while the incident was SEV4 (BUG-09)', async () => {
+    const payments = await makeService({ name: 'Payments API' });
+    const incident = await makeIncident({ severity: 'SEV4', services: [payments._id] });
+    const { agent } = await loginAs(app);
+    // The dialog promises a SEV4's message is team-only, because a SEV4 is not on the page.
+    await agent
+      .post(`/api/v1/incidents/${incident.id}/transitions`)
+      .send({ expectedVersion: 0, to: 'identified', message: 'Only the team should read this.' })
+      .expect(200);
+    // It turns out to be customer-facing after all, so from here the incident is on the page.
+    await agent
+      .patch(`/api/v1/incidents/${incident.id}`)
+      .send({ expectedVersion: 1, severity: 'SEV2' })
+      .expect(200);
+
+    const res = await request(app).get(STATUS);
+
+    const [active] = res.body.data.activeIncidents;
+    expect(active).toMatchObject({ number: incident.number, impact: 'partial_outage' });
+    // Raising the severity publishes the incident, never what was said while it was internal.
+    expect(active.updates).toEqual([]);
+    expect(res.text).not.toContain('Only the team should read this.');
+  });
 });

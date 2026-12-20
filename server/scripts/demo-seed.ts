@@ -2,6 +2,7 @@ import { hash } from 'bcryptjs';
 import type { Types } from 'mongoose';
 import { CounterModel, nextSequence } from '../src/db/counter.model.js';
 import { toSlug } from '../src/lib/slug.js';
+import { isPublicSeverity } from '../src/modules/incidents/incident.lifecycle.js';
 import {
   IncidentModel,
   type Severity,
@@ -201,6 +202,10 @@ function resolvedIncident(
 
   const declarer = pick(random, people);
   const commander = pick(random, people);
+  // Decided before the timeline, because it decides who may read the transition messages: on a
+  // SEV4 they never reach the status page, so the seed writes them internal, as the API does.
+  const severity = pickSeverity(random);
+  const moveVisibility = isPublicSeverity(severity) ? ('public' as const) : ('internal' as const);
   const start = startedAt.getTime();
   const acknowledgedAt = new Date(start + between(random, 2, 30) * MINUTE);
   const resolvedAt = new Date(
@@ -217,7 +222,7 @@ function resolvedIncident(
       from: 'investigating',
       to: 'identified',
       message: `Cause found: ${pick(random, CAUSES)}. Working on a fix.`,
-      visibility: 'public',
+      visibility: moveVisibility,
     }),
   ];
   if (random() < 0.3) {
@@ -232,19 +237,19 @@ function resolvedIncident(
       from: 'identified',
       to: 'monitoring',
       message: 'A fix is live. Watching error rates before closing.',
-      visibility: 'public',
+      visibility: moveVisibility,
     }),
     entry('status_change', commander, resolvedAt, {
       from: 'monitoring',
       to: 'resolved',
       message: 'Error rates are back to normal. Resolved.',
-      visibility: 'public',
+      visibility: moveVisibility,
     }),
   );
 
   return {
     title: pick(random, TITLES[serviceName] ?? ['Service degraded']),
-    severity: pickSeverity(random),
+    severity,
     status: 'resolved',
     services: uniqueServices,
     createdBy: declarer,
