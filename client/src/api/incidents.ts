@@ -88,6 +88,13 @@ export interface EditIncidentInput {
   severity?: Severity;
 }
 
+export interface TransitionIncidentInput {
+  expectedVersion: number;
+  to: IncidentStatus;
+  /** 3–2000 characters. Public: it becomes the update on the status page. */
+  message: string;
+}
+
 export async function listIncidents(
   params: ListIncidentsParams,
 ): Promise<ApiPage<IncidentSummary>> {
@@ -121,6 +128,14 @@ export async function editIncident(id: string, input: EditIncidentInput): Promis
 
 export async function acknowledgeIncident(id: string): Promise<Incident> {
   const response = await http.post<ApiData<Incident>>(`/incidents/${id}/acknowledge`);
+  return response.data.data;
+}
+
+export async function transitionIncident(
+  id: string,
+  input: TransitionIncidentInput,
+): Promise<Incident> {
+  const response = await http.post<ApiData<Incident>>(`/incidents/${id}/transitions`, input);
   return response.data.data;
 }
 

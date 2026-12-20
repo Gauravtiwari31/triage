@@ -14,6 +14,7 @@ import { useToast } from '../../components/ui/toast-context';
 import { formatDateTime, formatDuration, formatIncidentNumber } from '../../lib/format';
 import { useNow } from '../../lib/useNow';
 import { usePageTitle } from '../../lib/usePageTitle';
+import { ChangeStatusDialog } from './components/ChangeStatusDialog';
 import { EditIncidentDialog } from './components/EditIncidentDialog';
 import { NoteForm } from './components/NoteForm';
 import { Timeline } from './components/Timeline';
@@ -54,6 +55,7 @@ function IncidentDetails({ incident }: { incident: Incident }) {
   const acknowledge = useAcknowledge(incident.id);
   const showToast = useToast();
   const [isEditing, setIsEditing] = useState(false);
+  const [isChangingStatus, setIsChangingStatus] = useState(false);
   const isOpen = incident.status !== 'resolved';
 
   return (
@@ -83,6 +85,10 @@ function IncidentDetails({ incident }: { incident: Incident }) {
                 Acknowledge
               </Button>
             )}
+            {/* Shown on a resolved incident too: reopening it is a status change. */}
+            <Button variant="secondary" onClick={() => setIsChangingStatus(true)}>
+              Change status
+            </Button>
             <Button variant="secondary" onClick={() => setIsEditing(true)}>
               Edit
             </Button>
@@ -115,6 +121,9 @@ function IncidentDetails({ incident }: { incident: Incident }) {
       </div>
 
       {isEditing && <EditIncidentDialog incident={incident} onClose={() => setIsEditing(false)} />}
+      {isChangingStatus && (
+        <ChangeStatusDialog incident={incident} onClose={() => setIsChangingStatus(false)} />
+      )}
     </div>
   );
 }
